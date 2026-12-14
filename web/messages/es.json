@@ -3959,7 +3959,16 @@
       "scheduleHint": "Un intervalo de 0 desactiva la descarga automática. Solo las fuentes http, taxii y file se pueden descargar.",
       "scheduleSaved": "Programación guardada",
       "format": "Formato del contenido",
-      "intervalHours": "Intervalo (horas)"
+      "intervalHours": "Intervalo (horas)",
+      "mispToken": "Clave API de MISP",
+      "mispTokenHint": "Se guarda solo para escritura y la API nunca la devuelve. Obligatoria en fuentes MISP.",
+      "discover": "Descubrir TAXII",
+      "discoverTitle": "Descubrimiento de colecciones TAXII",
+      "discoverHint": "Introduzca la URL base del servidor TAXII 2.1; el descubrimiento lista las colecciones y rellena la URL de objetos.",
+      "discoverBase": "URL base",
+      "discoverToken": "Token Bearer (opcional)",
+      "discoverEmpty": "Este servidor no anuncia colecciones.",
+      "useCollection": "Usar esta colección"
     },
     "imports": {
       "rule": "Regla",

@@ -3959,7 +3959,16 @@
       "scheduleHint": "間隔 0 は自動取得を無効にします。取得できるのは http・taxii・file ソースのみです。",
       "scheduleSaved": "同期スケジュールを保存しました",
       "format": "コンテンツ形式",
-      "intervalHours": "間隔（時間）"
+      "intervalHours": "間隔（時間）",
+      "mispToken": "MISP API キー",
+      "mispTokenHint": "書き込み専用で保存され、API は値を返しません。MISP ソースでは必須です。",
+      "discover": "TAXII を検出",
+      "discoverTitle": "TAXII コレクション検出",
+      "discoverHint": "TAXII 2.1 サーバーのベース URL を入力すると、コレクション一覧を表示し objects URL を自動入力します。",
+      "discoverBase": "ベース URL",
+      "discoverToken": "Bearer トークン（任意）",
+      "discoverEmpty": "このサーバーが公開しているコレクションはありません。",
+      "useCollection": "このコレクションを使用"
     },
     "imports": {
       "rule": "ルール",

@@ -3959,7 +3959,16 @@
       "scheduleHint": "间隔为 0 表示关闭自动拉取；仅 http、taxii、file 源支持拉取。",
       "scheduleSaved": "同步计划已保存",
       "format": "内容格式",
-      "intervalHours": "间隔（小时）"
+      "intervalHours": "间隔（小时）",
+      "mispToken": "MISP API Key",
+      "mispTokenHint": "仅写入保存，接口不会回显；MISP 源必填。",
+      "discover": "发现 TAXII",
+      "discoverTitle": "TAXII 集合发现",
+      "discoverHint": "填写 TAXII 2.1 服务器地址，发现功能会列出集合并自动填入 objects 地址。",
+      "discoverBase": "服务器地址",
+      "discoverToken": "Bearer Token（可选）",
+      "discoverEmpty": "该服务器未公布任何集合。",
+      "useCollection": "使用该集合"
     },
     "imports": {
       "rule": "规则",

@@ -3959,7 +3959,16 @@
       "scheduleHint": "Interval 0 disables automatic pulls. Only http, taxii and file sources can be pulled.",
       "scheduleSaved": "Sync schedule saved",
       "format": "Content format",
-      "intervalHours": "Interval (hours)"
+      "intervalHours": "Interval (hours)",
+      "mispToken": "MISP API key",
+      "mispTokenHint": "Stored write-only; the API never returns it. Required for MISP sources.",
+      "discover": "Discover TAXII",
+      "discoverTitle": "TAXII collection discovery",
+      "discoverHint": "Enter the TAXII 2.1 server base URL; discovery lists collections and fills in the objects URL for you.",
+      "discoverBase": "Base URL",
+      "discoverToken": "Bearer token (optional)",
+      "discoverEmpty": "No collections advertised by this server.",
+      "useCollection": "Use this collection"
     },
     "imports": {
       "rule": "Rule",

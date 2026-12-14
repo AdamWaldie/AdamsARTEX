@@ -3959,7 +3959,16 @@
       "scheduleHint": "간격 0은 자동 수집을 끕니다. http·taxii·file 소스만 가져올 수 있습니다.",
       "scheduleSaved": "동기화 일정을 저장했습니다",
       "format": "콘텐츠 형식",
-      "intervalHours": "간격(시간)"
+      "intervalHours": "간격(시간)",
+      "mispToken": "MISP API 키",
+      "mispTokenHint": "쓰기 전용으로 저장되며 API가 값을 돌려주지 않습니다. MISP 소스에는 필수입니다.",
+      "discover": "TAXII 탐색",
+      "discoverTitle": "TAXII 컬렉션 탐색",
+      "discoverHint": "TAXII 2.1 서버의 기본 URL을 입력하면 컬렉션 목록을 보여 주고 objects URL을 자동으로 채웁니다.",
+      "discoverBase": "기본 URL",
+      "discoverToken": "Bearer 토큰(선택)",
+      "discoverEmpty": "이 서버가 공개한 컬렉션이 없습니다.",
+      "useCollection": "이 컬렉션 사용"
     },
     "imports": {
       "rule": "규칙",
