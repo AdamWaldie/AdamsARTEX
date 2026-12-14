@@ -51,6 +51,12 @@ ARTEX Ultra 保留上游的自主多智能体渗透引擎，在它外面加了�
 - **审计与验证**：哈希链行为时间线、脱敏导出、对抗安全实验室、授权检测验证、双人审批、Ed25519 签名发布与回归门禁。
 - **中文界面**：登录后进入「系统 → 设置 → 显示语言」选择「中文」即可；语言切换同时作用于界面、报告、摘要和对话回复。
 
+### 验证状态
+
+蜜罐识别已使用真实临时 PostgreSQL 16 和本机构建的 `embedui` 二进制完成运行验证：后端健康检查、管理员登录、鉴权资产登记、未授权请求返回 401、蜜罐资产返回 `high/pause` 且携带 `honeypot_product` 证据、普通 Nginx 资产不误报、内嵌「威胁情报」页面返回 200 均已通过。`/api/v1/security/lab/run-all` 的 19 个内置安全场景全部通过；`go vet ./...`、前端静态构建（33 个页面）及内部文档链接检查通过。
+
+当前不宣称 Go 全量测试全绿：`server` 聚合测试存在后台任务与 `TempDir` 清理竞争，6 个相关用例在本次代码和基线中单独运行均通过；蜜罐专项测试和实际 HTTP 冒烟均通过。该问题作为既有生命周期测试债务明确保留，不静默忽略。Docker 镜像完整构建及真实 ArtexPot 部署的端到端检测尚未验收；规则测试不会执行 ArtexPot。详见[蜜罐识别与验证边界](docs/security-evolution/10-honeypot-target-assessment.md#validation-boundary)。
+
 完整功能与英文说明见 [README.md](README.md)；安全演进设计见 [`docs/security-evolution/`](docs/security-evolution/)。
 
 ---
