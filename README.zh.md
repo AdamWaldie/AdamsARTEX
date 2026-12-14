@@ -1,12 +1,34 @@
 <div align="center">
 
-# ARTEX
+# 🛡️ ARTEX Ultra
 
-AI 自主渗透测试系统（Go 后端 + Next.js 前端）
+### 自主渗透 · 自我防御运行时 · 全程可审计
+
+**会自我防御的安全智能体平台**（Go 后端 + Next.js 前端）：LLM 多智能体自主渗透测试，外加一层能解释、可审计每一次工具调用的策略门禁。
+
+<br>
+
+[![Follow on X](https://img.shields.io/badge/关注-@dahaozi130-000000?style=for-the-badge&logo=x&logoColor=white)](https://x.com/dahaozi130)
+[![GitHub](https://img.shields.io/github/stars/markmini1234/ARTEX-Ultra?style=for-the-badge&logo=github&color=181717)](https://github.com/markmini1234/ARTEX-Ultra)
+[![license: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue?style=for-the-badge)](LICENSE)
+
+<br>
 
 中文 · [English](README.md) · [한국어](README.ko.md) · [Español](README.es.md) · [日本語](README.ja.md)
 
-🌐 **在线 Demo**： [https://artex-demo.vercel.app/](https://artex-demo.vercel.app/)
+<sub>
+
+[![ci](https://github.com/markmini1234/ARTEX-Ultra/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/markmini1234/ARTEX-Ultra/actions/workflows/ci.yml)
+[![detections](https://github.com/markmini1234/ARTEX-Ultra/actions/workflows/detections.yml/badge.svg?branch=main)](https://github.com/markmini1234/ARTEX-Ultra/actions/workflows/detections.yml)
+[![web](https://github.com/markmini1234/ARTEX-Ultra/actions/workflows/web.yml/badge.svg?branch=main)](https://github.com/markmini1234/ARTEX-Ultra/actions/workflows/web.yml)
+
+</sub>
+
+<br>
+
+<img src="screenshots/en/dashboard.png" alt="ARTEX Ultra 仪表盘" width="900">
+
+<sub>多智能体渗透 · 运行时护栏 · 威胁情报 · 哈希链审计 —— 一个 Go 二进制。</sub>
 
 </div>
 

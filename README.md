@@ -1,18 +1,42 @@
 <div align="center">
 
-# ARTEX Ultra
+# 🛡️ ARTEX Ultra
 
-**A self-defending security agent platform: autonomous multi-agent penetration testing plus its own guardrails** (Go backend + Next.js frontend)
+### Autonomous pentesting · Self-defending runtime · Fully auditable
 
-ARTEX Ultra runs an LLM multi-agent penetration test end to end — goal decomposition, real tool execution, asset and finding graphs — and then turns the same runtime into a defended one: every tool call passes a policy gate, untrusted content is never treated as instructions, and detection rules and threat indicators are versioned, reviewed and approved before they can influence a run.
+**A self-defending security agent platform** (Go backend + Next.js frontend): LLM multi-agent penetration testing, wrapped in a policy gate that explains and audits every tool call.
 
-The UI and generated output default to English, and **can be switched to Korean, Chinese, Spanish or Japanese in Settings (System → Settings → Display language).** Changing the language also changes the language of agent-generated reports, summaries and chat replies.
+<br>
+
+[![Follow on X](https://img.shields.io/badge/Follow-@dahaozi130-000000?style=for-the-badge&logo=x&logoColor=white)](https://x.com/dahaozi130)
+[![GitHub](https://img.shields.io/github/stars/markmini1234/ARTEX-Ultra?style=for-the-badge&logo=github&color=181717)](https://github.com/markmini1234/ARTEX-Ultra)
+[![license: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue?style=for-the-badge)](LICENSE)
+
+<br>
 
 English · [한국어](README.ko.md) · [中文](README.zh.md) · [Español](README.es.md) · [日本語](README.ja.md)
 
-[![ci](https://github.com/markmini1234/ARTEX-Ultra/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/markmini1234/ARTEX-Ultra/actions/workflows/ci.yml) [![detections](https://github.com/markmini1234/ARTEX-Ultra/actions/workflows/detections.yml/badge.svg?branch=main)](https://github.com/markmini1234/ARTEX-Ultra/actions/workflows/detections.yml) [![web](https://github.com/markmini1234/ARTEX-Ultra/actions/workflows/web.yml/badge.svg?branch=main)](https://github.com/markmini1234/ARTEX-Ultra/actions/workflows/web.yml) [![license: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
+<sub>
+
+[![ci](https://github.com/markmini1234/ARTEX-Ultra/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/markmini1234/ARTEX-Ultra/actions/workflows/ci.yml)
+[![detections](https://github.com/markmini1234/ARTEX-Ultra/actions/workflows/detections.yml/badge.svg?branch=main)](https://github.com/markmini1234/ARTEX-Ultra/actions/workflows/detections.yml)
+[![web](https://github.com/markmini1234/ARTEX-Ultra/actions/workflows/web.yml/badge.svg?branch=main)](https://github.com/markmini1234/ARTEX-Ultra/actions/workflows/web.yml)
+
+</sub>
+
+<br>
+
+<img src="screenshots/en/dashboard.png" alt="ARTEX Ultra dashboard" width="900">
+
+<sub>Multi-agent pentest · runtime guard · threat intel · hash-chained audit — one Go binary.</sub>
 
 </div>
+
+---
+
+ARTEX Ultra runs an LLM multi-agent penetration test end to end — goal decomposition, real tool execution, asset and finding graphs — and then turns the same runtime into a defended one: every tool call passes a policy gate, untrusted content is never treated as instructions, and detection rules and threat indicators are versioned, reviewed and approved before they can influence a run.
+
+> **Language.** The UI and generated output default to English and **can be switched to Korean, Chinese, Spanish or Japanese in Settings (System → Settings → Display language)**. Changing the language also changes the language of agent-generated reports, summaries and chat replies.
 
 ---
 
