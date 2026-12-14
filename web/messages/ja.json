@@ -4040,7 +4040,8 @@
       "confidence": "信頼度",
       "validUntil": "有効期限",
       "status": "状態",
-      "empty": "IOC はありません。"
+      "empty": "IOC はありません。",
+      "tags": "タグ"
     },
     "runtime": {
       "policyTitle": "実行ポリシー",

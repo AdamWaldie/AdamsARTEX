@@ -1720,6 +1720,7 @@ export interface ThreatIndicator {
   valid_until: string | null;
   status: "active" | "revoked" | "expired";
   source_id: number | null;
+  tags: string[];
   created_at: string;
 }
 

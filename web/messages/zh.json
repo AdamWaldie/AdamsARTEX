@@ -4040,7 +4040,8 @@
       "confidence": "置信度",
       "validUntil": "有效期至",
       "status": "状态",
-      "empty": "暂无 IOC。"
+      "empty": "暂无 IOC。",
+      "tags": "标签"
     },
     "runtime": {
       "policyTitle": "运行策略",

@@ -4040,7 +4040,8 @@
       "confidence": "신뢰도",
       "validUntil": "유효 기한",
       "status": "상태",
-      "empty": "등록된 IOC 가 없습니다."
+      "empty": "등록된 IOC 가 없습니다.",
+      "tags": "태그"
     },
     "runtime": {
       "policyTitle": "실행 정책",

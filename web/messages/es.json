@@ -4040,7 +4040,8 @@
       "confidence": "Confianza",
       "validUntil": "Válido hasta",
       "status": "Estado",
-      "empty": "Aún no hay indicadores."
+      "empty": "Aún no hay indicadores.",
+      "tags": "Etiquetas"
     },
     "runtime": {
       "policyTitle": "Política de ejecución",

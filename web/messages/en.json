@@ -4040,7 +4040,8 @@
       "confidence": "Confidence",
       "validUntil": "Valid until",
       "status": "Status",
-      "empty": "No indicators yet."
+      "empty": "No indicators yet.",
+      "tags": "Tags"
     },
     "runtime": {
       "policyTitle": "Runtime policy",
