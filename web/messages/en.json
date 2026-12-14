@@ -3395,7 +3395,8 @@
       },
       "model": {
         "label": "Model",
-        "loadTitle": "Load available models from the API"
+        "loadTitle": "Load available models from the API",
+        "magpieHint": "Magpie routing group: use <code>group/&lt;id&gt;</code>. The members and smart/order/rotate/usage/pace strategy stay in Magpie."
       },
       "baseUrl": {
         "label": "Base URL (optional)"
@@ -3479,7 +3480,15 @@
         "created": "Created: {name} (use it by clicking \"Set active\" on its card)",
         "savedActive": "Saved. The active profile applies immediately, no restart needed",
         "saved": "Saved",
-        "saveFailed": "Save failed: {msg}"
+        "saveFailed": "Save failed: {msg}",
+        "groupRequired": "Enter a routing group after group/ (for example group/daily-coding)"
+      },
+      "gateway": {
+        "label": "Local model gateway",
+        "hint": "Choose a detected local router, or add any OpenAI/Anthropic-compatible endpoint below.",
+        "detected": "Detected · {n} models",
+        "customHint": "Green means the loopback port answered. CC Switch/CCR may need their own key; Magpie uses group/<id> as the model.",
+        "loadFailed": "Gateway discovery failed: {msg}"
       }
     },
     "retryLayer": {

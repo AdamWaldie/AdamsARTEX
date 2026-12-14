@@ -67,6 +67,7 @@ import type {
   LLMRetryOverride,
   LLMRetryPolicy,
   LLMTask,
+  LocalGateway,
   MCPServer,
   MCPTool,
   MissingSkill,
@@ -1051,6 +1052,7 @@ export const api = {
       proxy,
       profile_id,
     }),
+  localGateways: () => get<{ gateways: LocalGateway[] }>("/llm/gateways").then((r) => arr(r.gateways)),
 
   // ---- agents ----
   agents: () => get<{ agents: Agent[] }>("/agents").then((r) => arr(r.agents)),

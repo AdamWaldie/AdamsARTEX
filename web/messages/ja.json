@@ -3395,7 +3395,8 @@
       },
       "model": {
         "label": "モデル",
-        "loadTitle": "API から利用可能なモデルを読み込む"
+        "loadTitle": "API から利用可能なモデルを読み込む",
+        "magpieHint": "Magpie のルーティンググループは <code>group/&lt;id&gt;</code> で指定します。メンバーと smart/order/rotate/usage/pace 戦略は Magpie 側で管理します。"
       },
       "baseUrl": {
         "label": "Base URL (任意)"
@@ -3479,7 +3480,15 @@
         "created": "新規作成しました: {name} (カードの「有効に設定」を押して使用)",
         "savedActive": "保存しました。有効な設定は即座に適用され、再起動は不要です",
         "saved": "保存しました",
-        "saveFailed": "保存に失敗しました: {msg}"
+        "saveFailed": "保存に失敗しました: {msg}",
+        "groupRequired": "group/ の後にルーティンググループ ID を入力してください（例: group/daily-coding）"
+      },
+      "gateway": {
+        "label": "ローカルモデルゲートウェイ",
+        "hint": "検出済みのローカルルーターを選ぶか、下に OpenAI/Anthropic 互換の URL を入力してください。",
+        "detected": "検出済み · モデル {n} 件",
+        "customHint": "緑はループバックポートが応答したことを示します。CC Switch/CCR は独自キーが必要な場合があり、Magpie は model に group/<id> を指定します。",
+        "loadFailed": "ゲートウェイ検出に失敗: {msg}"
       }
     },
     "retryLayer": {

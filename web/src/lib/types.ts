@@ -1061,6 +1061,18 @@ export interface LLMProfile {
   retry?: LLMRetryOverride;
 }
 
+export interface LocalGateway {
+  id: string;
+  name: string;
+  format: "openai" | "anthropic" | "openai-responses";
+  base_url: string;
+  model_hint?: string;
+  docs_url?: string;
+  default_port: number;
+  detected: boolean;
+  model_count?: number;
+}
+
 // ---- LLM 重试策略 ----
 // 一层重试的两个旋钮。两者都是「0 = 未配置」：
 //   attempts    0=用默认次数 | -1=关闭该层重试 | >0=重试次数

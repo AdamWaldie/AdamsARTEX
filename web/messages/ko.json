@@ -3395,7 +3395,8 @@
       },
       "model": {
         "label": "모델",
-        "loadTitle": "API에서 사용 가능한 모델 불러오기"
+        "loadTitle": "API에서 사용 가능한 모델 불러오기",
+        "magpieHint": "Magpie 라우팅 그룹은 <code>group/&lt;id&gt;</code>로 지정합니다. 구성원과 smart/order/rotate/usage/pace 전략은 Magpie가 관리합니다."
       },
       "baseUrl": {
         "label": "Base URL (선택)"
@@ -3479,7 +3480,15 @@
         "created": "새로 만들었습니다: {name}(카드에서 「활성으로 설정」을 눌러 사용)",
         "savedActive": "저장했습니다. 활성 설정은 즉시 적용되며 재시작이 필요 없습니다",
         "saved": "저장했습니다",
-        "saveFailed": "저장 실패: {msg}"
+        "saveFailed": "저장 실패: {msg}",
+        "groupRequired": "group/ 뒤에 라우팅 그룹 id를 입력하세요(예: group/daily-coding)"
+      },
+      "gateway": {
+        "label": "로컬 모델 게이트웨이",
+        "hint": "감지된 로컬 라우터를 고르거나, 아래에 OpenAI/Anthropic 호환 주소를 직접 입력하세요.",
+        "detected": "감지됨 · 모델 {n}개",
+        "customHint": "초록색은 루프백 포트가 응답했다는 뜻입니다. CC Switch/CCR은 자체 키가 필요할 수 있고, Magpie는 model에 group/<id>를 씁니다.",
+        "loadFailed": "게이트웨이 검색 실패: {msg}"
       }
     },
     "retryLayer": {
