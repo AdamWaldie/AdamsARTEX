@@ -122,7 +122,8 @@
     "balanced",
     "lab",
     "opsec",
-    "stealth"
+    "stealth",
+    "ultra"
   ],
   "default_agents": [
     "worker",

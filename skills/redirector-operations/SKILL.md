@@ -1,6 +1,7 @@
 ---
 name: redirector-operations
 description: "Invoke this skill to run authorized ARTEX operations through a redirector hop: direct MCP/HTTP agent in front of the target or a C2-style reverse long-poll tunnel via relay, executing exec/http/tcp/dns on the redirector host, filtering output server-side to cut latency and tokens, and enforcing scope/audit."
+mcps: redirector, redirector-relay
 ---
 
 # Redirector operations
