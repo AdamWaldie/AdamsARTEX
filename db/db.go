@@ -351,9 +351,59 @@ ON CONFLICT DO NOTHING`, r.kind, r.pattern, r.note); err != nil {
 // default — the user turns them on per-agent when needed. scopesentry additionally
 // declares `mcps: ScopeSentry`, which only takes effect once it's made visible and
 // that MCP is enabled/configured.
+// The per-agent sets below are curated so each agent's visible listing stays
+// under norma's maxSkillListingChars (8000) with every description intact — see
+// skill/skill.go. Specialist skills (reverse-engineering, mobile, firmware,
+// hardware, radio, forensics, malware, red-team/C2 infra, deep AD, etc.) ship
+// OFF by default; an operator enables them per engagement. Measured listing
+// budget per agent (incl. api-recon): pentest 7428, worker 3313, retester 2347,
+// planner 2501, mainagent 1359, goals 586, auto 33 — all < 8000.
 var builtinSkillVisibility = map[string][]string{
+	// api-recon is Ultra's own skill; keep its upstream default bindings.
 	"api-recon": {"auto", "pentest", "worker"},
+
+	// Chain / orchestration overview.
+	"end-to-end-pentest": {"pentest", "planner", "mainagent", "goals"},
+	"attack-chain":       {"pentest", "planner", "mainagent", "goals"},
+
+	// Web / external core.
+	"pentest-web-methodology":        {"pentest", "retester", "planner", "mainagent"},
+	"web-exploitation":               {"pentest", "worker", "retester"},
+	"web-payloads-advanced":          {"pentest", "worker", "retester"},
+	"web-perimeter-owasp-2025-audit": {"pentest"},
+	"owasp-security":                 {"pentest", "worker", "retester"},
+	"api-security":                   {"pentest", "worker", "retester"},
+	"bugbounty-hunter":               {"pentest"},
+
+	// Recon / methodology.
+	"recon-oneliners": {"pentest", "worker", "planner", "mainagent"},
+
+	// Exploitation / post-ex.
+	"post-exploitation":        {"pentest", "worker"},
+	"exploit-development":      {"pentest", "worker", "retester"},
+	"cve-research-fingerprint": {"pentest", "worker", "retester"},
+
+	// Internal network / Active Directory core.
+	"pentest-internal-network": {"pentest", "planner"},
+	"ad-recon-enum":            {"pentest"},
+	"ad-credential-access":     {"pentest"},
+	"ad-adcs-escalation":       {"pentest"},
+	"ad-coercion-relay":        {"pentest"},
+	"ad-acl-delegation-abuse":  {"pentest"},
+	"ad-engagement-contract":   {"planner"},
+
+	// Cloud / infra / data.
+	"cloud-and-infra-security":     {"pentest", "worker", "planner"},
+	"container-security-playbooks": {"worker"},
+	"database-security":            {"worker"},
 }
+
+// SeedBuiltinSkillVisibility re-applies the built-in skill→agent visibility seed.
+// Exported so the server can re-run it after late-seeded agents (notably the
+// finding retester, created during server startup) exist — the insert is keyed on
+// the agent row, so bindings to an agent that doesn't exist yet are a silent no-op.
+// Idempotent (insert-if-absent), so running it again is safe.
+func (d *DB) SeedBuiltinSkillVisibility() error { return d.seedBuiltinSkillVisibility() }
 
 // seedBuiltinSkillVisibility binds the shipped built-in skills to their default
 // agents. Insert-if-absent (ON CONFLICT DO NOTHING) so a user's later toggle-off is
