@@ -77,17 +77,18 @@ Consequences on Ultra:
 1. After `sync-rules`, `PUT /api/intercept/tool-config` (`server/server.go:1042`) to add the kit tool keys to the enabled set.
 2. Broaden the rule regexes to also match the kit params (`target`, `domain`, `host`, `authorization`, …), or add tool-name-targeted rules (`match_target: tool_name`) for the high-risk tools.
 
-Closing the **recording/egress** gap for script tools needs a small Ultra patch (route script-tool egress through `proxyEnv`), so it's optional and flagged in §9 step 7.
+~~Closing the **recording/egress** gap for script tools needs a small Ultra patch~~ — **corrected:** no patch is needed. The inherited norma plumbing already routes `script`-tool HTTP egress through the recording/egress proxy via `tc.Env` (see §5). The fork's Phase 5 verified and locked this with a test rather than modifying Ultra.
 
 ---
 
 ## 5. Egress, proxy & traffic recording
 
 - Bash subprocesses for worker/chat/planner/mainagent get proxy + CA env so their HTTP is recorded and MITM-trusted (`agent/worker.go:195-225, 456`). **`command`-kind kit tools inherit this** (they reuse the Bash lower-half) — good.
-- **`script`-kind kit tools do not**: `execPython` passes only `tc.Env` + `TOOL_*` (`server/customtool.go:421-429`), and the agents don't put proxy vars in `tc.Env`. So a Python tool doing `urllib`/`socket` goes **direct, unrecorded**, and ignores the egress allowlist. Several probes (`http_probe`, `cors_check`, `graphql_introspect`, `tech_fingerprint`, `ssti_probe`, `xss_reflection_check`, `open_redirect_check`, `s3_bucket_check`, `robots_sitemap`, `decoy_detect`) use `urllib` → their traffic is off the record.
-- In enforce mode the guard refuses `web_search` and non-proxy Bash egress (`nc/ssh/dig/...`) (`guard/guard.go:168-190`), but again only for Bash — a script tool calling `dig` via subprocess isn't seen.
+- **`script`-kind kit tools also inherit this** — *correcting the earlier reading in this section.* norma sets `ToolContext.Env` to the worker's `BashEnv` for **every** tool call (`norma harness/tools.go:85-93`), and `BashEnv = proxyEnv(proxyAddr, caCert)` (`agent/worker.go:456`). `runScriptTool` forwards `tc.Env` into `execPython`, and `sandbox.Run` passes it to the Python subprocess (`security/sandbox/run_linux.go:130`). So when traffic capture is on, a `urllib`/`requests` tool routes through the recording MITM and trusts its CA (`SSL_CERT_FILE`/`REQUESTS_CA_BUNDLE`), and when capture is off but a global egress proxy is set, it honours that proxy's allowlist. Verified empirically and locked by `server/script_proxy_test.go` (`TestExecPythonHonorsProxyEnv`). The fork's **Phase 5** confirmed this hook rather than patching it — no Ultra change was needed.
+- **Residual, by design:** raw-socket tools (e.g. `tls_inspect`, and any `socket.create_connection` use) are not HTTP clients, so `HTTP_PROXY` does not apply to them; a raw TLS/TCP probe cannot be captured by an HTTP MITM regardless of platform. Prefer `urllib`/`requests` for anything that should be recorded.
+- In enforce mode the guard refuses `web_search` and non-proxy Bash egress (`nc/ssh/dig/...`) (`guard/guard.go:168-190`), but only for Bash — a script tool shelling out to `dig` via subprocess still isn't seen by the Bash-centric guard (a separate, narrower point from traffic recording).
 
-**Worth:** if traffic recording / scope capture is a reason you run ARTEX, the script tools silently undercut it. Prefer the `command`-kind pattern for anything that makes network calls, or apply the §9 step 7 patch.
+**Worth:** traffic recording covers the HTTP-client script tools once capture is on. The remaining care points are raw-socket tools (inherently un-MITM-able) and subprocess shell-outs from inside a script tool (not seen by the Bash guard).
 
 ---
 
@@ -154,8 +155,8 @@ Installer-internal: success is only `200`/`409` (`kit:scripts/artex_kit.py:446-4
 14. If keeping the 5 binary tools, extend the image (`ffuf httpx nuclei sqlmap subfinder`) and mount a wordlist volume at `/opt/wordlists`; else drop them from the manifest.
 15. Add `extra_hosts: host.docker.internal:host-gateway` for the http/sse MCPs on Linux.
 
-**Stage E — optional Ultra patch (only if you want script-tool traffic recorded)**
-16. Route `script`-kind tool egress through `proxyEnv` (mirror `agent/worker.go:456`) so Python tools are recorded and honour the egress allowlist. This modifies Ultra → triggers AGPL §13 if you then host it for others (§11).
+**Stage E — ~~optional Ultra patch~~ NOT NEEDED (corrected)**
+16. ~~Route `script`-kind tool egress through `proxyEnv`.~~ The fork's Phase 5 found the inherited norma plumbing already does this: `ToolContext.Env` = the worker's `BashEnv` (= `proxyEnv(proxyAddr, caCert)`) for every tool, and `runScriptTool` forwards it into `execPython` (§5). No Ultra change was made; verified by `server/script_proxy_test.go`.
 
 **Do not port:** runner profiles, Landlock/untrusted-boundary/noise settings — no Ultra equivalent; faking them is worse than omitting them.
 
@@ -165,8 +166,8 @@ Installer-internal: success is only `200`/`409` (`kit:scripts/artex_kit.py:446-4
 
 | Risk | Where | Severity |
 |---|---|---|
-| Custom tools bypass intercept rules + honeypot + egress | §4 | **High** — kit's own safety rails don't cover its own tools |
-| Script tools make unrecorded, un-allowlisted network calls | §5 | **High** if traffic capture is a control you rely on |
+| ~~Custom tools bypass intercept rules + honeypot + egress~~ — **corrected (Phase 3): the fork seeds the custom-tool keys into `intercept_enabled_tools`, so they enter the intercept/guard/honeypot path** | §4 | Resolved in the fork; broadening rule regexes to kit params remains optional |
+| ~~Script tools make unrecorded, un-allowlisted network calls~~ — **corrected (Phase 5): HTTP-client script tools ARE recorded via inherited proxy env** | §5 | Resolved for `urllib`/`requests` tools; residual only for raw-socket tools (inherently un-MITM-able) |
 | Hardening profiles enforce nothing; false assurance | §6 | High (operational trust) |
 | Host execution as panel OS user (default mode) | §3 | High — kit tools + stdio MCPs run on host |
 | 5 tools error (missing binaries); 7 degrade (no wordlists) | §3 | Medium |
@@ -211,6 +212,8 @@ Not legal advice; route anything customer-facing to legal.
 
 Tests: `validate` passes (59 skills, 5 env profiles). Two stale skill-count tests were updated to derive from the manifest, and 10 Stage C tests added. `pytest` → **36 passed, 2 failed**; the two failures (`test_decoy_detect`, `test_sliver_adapter_resource_script`) are pre-existing and Windows-environment-specific (the sliver test execs a shell fake-binary → `WinError 193`), unrelated to these changes.
 
-**Still open (not Stage C):** broaden rule regexes to kit params (optional, §4); gate skill text on absent built-ins (§8 content); image/wordlist/`extra_hosts` work (Stage D); optional Ultra patch for script-tool traffic recording (Stage E).
+**Still open (not Stage C):** broaden rule regexes to kit params (optional, §4); gate skill text on absent built-ins (§8 content); image/wordlist/`extra_hosts` work (Stage D / fork Phase 6). ~~optional Ultra patch for script-tool traffic recording (Stage E)~~ — closed: Phase 5 verified the inherited plumbing already records it, no patch needed.
+
+> **Fork note (Phases 0–5):** this document audits the *external-overlay* installer path, where §4/§5 were real gaps. In the **ARTEX-Ultra fork** (branch `ultra-fork-hcysqh`) the arsenal ships built-in and those gaps are closed natively: custom-tool keys are seeded into `intercept_enabled_tools` (§4, Phase 3) and `script`-tool HTTP egress is recorded via the inherited proxy env (§5, Phase 5, verified by a test). The fork itself is documented in `docs/FORK.md`.
 
 > Note: the rule name prefix is `[Adam] ` in the working tree, aligned across the rules file, the `manifest.json` `intercept_rules` list and the (now manifest-derived) uninstall filter. The managed env-block marker and state file name still say `arsenal-kit`; harmless, but align them if you want full consistency.

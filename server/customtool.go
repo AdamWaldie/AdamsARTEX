@@ -388,6 +388,13 @@ func (s *Server) runScriptTool(ctx context.Context, key string, execRaw json.Raw
 		if tc.WorkingDir != "" {
 			workDir = tc.WorkingDir
 		}
+		// tc.Env carries the worker's BashEnv (= proxyEnv(proxyAddr, caCert), see
+		// agent/worker.go): the egress/recording proxy vars plus the MITM CA. Passing
+		// it into execPython is what routes a script tool's HTTP egress (urllib,
+		// requests, …) through the recording proxy when traffic capture is on, so its
+		// traffic is captured without per-tool wiring. Keep forwarding tc.Env — dropping
+		// it reopens the "script tools bypass the recording proxy" gap. Covered by
+		// TestExecPythonHonorsProxyEnv.
 		sessionEnv = tc.Env
 	}
 	body, err := execPython(ctx, interp, key, spec.Code, params, workDir, sessionEnv, timeoutOr(spec.TimeoutMs, 120000))
