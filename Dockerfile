@@ -15,11 +15,39 @@ ARG TARGETARCH
 # 상용 도구: ripgrep / curl / vim 에 더해 recon 에 자주 쓰는 도구 묶음(필요에 따라 추가·삭제).
 # Node 는 NodeSource 에서 20.x 를 설치한다: bookworm 기본 apt nodejs 는 18 이고, Playwright 는 >=20 을 요구한다.
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      ca-certificates ripgrep curl wget vim git jq unzip \
+      ca-certificates ripgrep curl wget vim git jq unzip tar \
       dnsutils iputils-ping netcat-openbsd inetutils-telnet whois nmap bubblewrap \
+      sqlmap \
     && curl -fsSL https://deb.nodesource.com/setup_20.x | bash - \
     && apt-get install -y --no-install-recommends nodejs \
     && rm -rf /var/lib/apt/lists/*
+# Recon binaries the arsenal's binary-kind tools need (ffuf, httpx, nuclei,
+# subfinder). The image is runtime-only (no Go toolchain), so these are fetched as
+# prebuilt release binaries for the target arch. The latest linux_<arch> asset is
+# resolved via the GitHub API (needs api.github.com + the release-asset hosts in the
+# egress allowlist; in a token-less build this relies on GitHub's unauthenticated
+# API). Pin TOOL tags via a build ARG if you need reproducible images.
+RUN set -eux; \
+    arch="${TARGETARCH:-amd64}"; \
+    for repo in projectdiscovery/httpx projectdiscovery/nuclei projectdiscovery/subfinder; do \
+      bin="${repo#*/}"; \
+      url="$(curl -fsSL --retry 3 "https://api.github.com/repos/${repo}/releases/latest" \
+             | jq -r --arg a "linux_${arch}.zip" '.assets[] | select(.name|endswith($a)) | select(.name|test("sdk")|not) | .browser_download_url' | head -1)"; \
+      test -n "$url"; \
+      curl -fsSL --retry 3 "$url" -o /tmp/t.zip; unzip -o /tmp/t.zip "$bin" -d /usr/local/bin; rm -f /tmp/t.zip; \
+      chmod +x "/usr/local/bin/${bin}"; \
+    done; \
+    furl="$(curl -fsSL --retry 3 'https://api.github.com/repos/ffuf/ffuf/releases/latest' \
+            | jq -r --arg a "linux_${arch}.tar.gz" '.assets[] | select(.name|endswith($a)) | .browser_download_url' | head -1)"; \
+    test -n "$furl"; \
+    curl -fsSL --retry 3 "$furl" -o /tmp/ffuf.tgz; tar -xzf /tmp/ffuf.tgz -C /usr/local/bin ffuf; rm -f /tmp/ffuf.tgz; chmod +x /usr/local/bin/ffuf
+# Wordlists the kit's fuzzing/JWT tools resolve under /opt/wordlists (default
+# common.txt). A minimal set is baked in; mount a fuller SecLists over /opt/wordlists
+# for broader coverage.
+RUN set -eux; mkdir -p /opt/wordlists; \
+    base="https://raw.githubusercontent.com/danielmiessler/SecLists/master"; \
+    curl -fsSL --retry 3 "$base/Discovery/Web-Content/common.txt" -o /opt/wordlists/common.txt; \
+    curl -fsSL --retry 3 "$base/Discovery/DNS/subdomains-top1million-5000.txt" -o /opt/wordlists/subdomains-5000.txt
 # Playwright MCP 와 CLI 를 전역으로 미리 설치한다(런타임에 npx 로 네트워크 다운로드하지 않도록).
 # @playwright/mcp: browser MCP 는 `npx @playwright/mcp` 로 바로 실행한다(전역 설치 완료, -y/@latest 불필요).
 # @playwright/cli: playwright-cli 를 제공하며, 설치 후 --help 로 실행 가능 여부를 확인한다.
@@ -38,6 +66,10 @@ COPY dist/${TARGETARCH}/artex /app/artex
 COPY start.sh /app/start.sh
 RUN chmod +x /app/artex /app/start.sh
 COPY skills/ /app/skills/
+# c2-adapters MCP preset runs `python3 /opt/artex-c2/c2_mcp_server.py` with
+# ARTEX_C2_CONFIG=/opt/artex-c2/c2-config.json (disabled by default; the operator
+# supplies c2-config.json). Vendor the C2 adapter sources where the preset expects.
+COPY c2/ /opt/artex-c2/
 # data/(SQLite + jwt.key) 영속화 지점
 VOLUME ["/app/data"]
 EXPOSE 8787 8788

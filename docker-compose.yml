@@ -55,6 +55,11 @@ services:
       # 프로젝트 루트의 skills 를 컨테이너에 마운트합니다(이미지에 내장된 /app/skills 를 덮어씁니다).
       # skill 을 고치면 이미지를 다시 빌드할 필요 없이, 컨테이너가 호스트의 이 파일을 그대로 읽습니다.
       - ./skills:/app/skills
+    # The http/sse MCP presets (burp-mcp, redirector, redirector-relay) target
+    # host.docker.internal; on Linux that name isn't resolvable by default, so map
+    # it to the host gateway. Harmless on Docker Desktop (already provides it).
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     restart: unless-stopped
 
 volumes:
