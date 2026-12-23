@@ -82,6 +82,21 @@ RETURNING `+interceptRuleCols,
 	return scanInterceptRule(row)
 }
 
+// SeedInterceptRuleIfAbsent inserts a built-in-shipped intercept rule only if no
+// rule with the same name exists yet (matching the seedDefaultInterceptRulesV*
+// pattern). expires_at is left NULL and created_at/updated_at default to now().
+// The caller gates the whole arsenal-rule seed behind a one-time settings flag so
+// a rule the operator later deletes or disables is not resurrected on restart.
+func (d *DB) SeedInterceptRuleIfAbsent(r InterceptRule) error {
+	_, err := d.Exec(`
+INSERT INTO intercept_rules(name, enabled, priority, match_target, match_type, pattern, action, message, timeout_enabled, timeout_seconds, timeout_action)
+SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11
+WHERE NOT EXISTS (SELECT 1 FROM intercept_rules WHERE name = $1)`,
+		r.Name, r.Enabled, r.Priority, r.MatchTarget, r.MatchType, r.Pattern,
+		r.Action, r.Message, r.TimeoutEnabled, r.TimeoutSeconds, r.TimeoutAction)
+	return err
+}
+
 // UpdateInterceptRule replaces all editable fields of an existing rule.
 func (d *DB) UpdateInterceptRule(id int64, name, matchTarget, matchType, pattern, action, message string, priority int, enabled bool, timeoutEnabled bool, timeoutSeconds int, timeoutAction string, expiresAt *time.Time) (InterceptRule, error) {
 	row := d.QueryRow(`

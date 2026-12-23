@@ -2,6 +2,7 @@ package artex
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 )
 
@@ -50,19 +51,37 @@ func TestCustomToolDefsEmbedded(t *testing.T) {
 	}
 }
 
-func TestInterceptRulesAndPresetsParse(t *testing.T) {
-	var rules []map[string]any
+func TestInterceptRulesEmbedded(t *testing.T) {
+	var rules []struct {
+		Name     string `json:"name"`
+		Priority int    `json:"priority"`
+		Action   string `json:"action"`
+	}
 	if err := json.Unmarshal(InterceptRulesJSON(), &rules); err != nil {
 		t.Fatalf("intercept rules JSON: %v", err)
 	}
-	if len(rules) == 0 {
-		t.Error("intercept rules JSON is empty")
+	const want = 6
+	if len(rules) != want {
+		t.Errorf("intercept rules = %d, want %d", len(rules), want)
 	}
+	for _, r := range rules {
+		if !strings.HasPrefix(r.Name, "[Adam] ") {
+			t.Errorf("rule %q is not prefixed %q", r.Name, "[Adam] ")
+		}
+		// Arsenal rules must sit below Ultra's built-in denies (80/100).
+		if r.Priority < 70 || r.Priority > 79 {
+			t.Errorf("rule %q priority %d outside the arsenal band 70-79", r.Name, r.Priority)
+		}
+	}
+}
+
+func TestMCPPresetsEmbedded(t *testing.T) {
 	var presets []map[string]any
 	if err := json.Unmarshal(MCPPresetsJSON(), &presets); err != nil {
 		t.Fatalf("MCP presets JSON: %v", err)
 	}
-	if len(presets) == 0 {
-		t.Error("MCP presets JSON is empty")
+	const want = 12
+	if len(presets) != want {
+		t.Errorf("MCP presets = %d, want %d", len(presets), want)
 	}
 }

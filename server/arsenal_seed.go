@@ -43,3 +43,80 @@ func (s *Server) seedArsenalTools() error {
 	log.Printf("[arsenal] seeded %d custom tools", seeded)
 	return nil
 }
+
+// seedArsenalInterceptRules seeds the embedded [Adam] intercept rules into the
+// intercept_rules table on first boot (insert-if-absent by name), gated by a
+// one-time flag so operator deletes/disables are not resurrected. The arsenal
+// rules sit at priority 70-72, below Ultra's built-in denies (80/100).
+func (s *Server) seedArsenalInterceptRules() error {
+	const flag = "arsenal_intercept_rules_v1"
+	if v, _, _ := s.m.pg.GetSetting(flag); v == "done" {
+		return nil
+	}
+	var rules []db.InterceptRule
+	if err := json.Unmarshal(artex.InterceptRulesJSON(), &rules); err != nil {
+		return fmt.Errorf("parse embedded intercept rules: %w", err)
+	}
+	for _, r := range rules {
+		if r.Name == "" {
+			return fmt.Errorf("embedded intercept rule has no name")
+		}
+		if err := s.m.pg.SeedInterceptRuleIfAbsent(r); err != nil {
+			return fmt.Errorf("seed intercept rule %q: %w", r.Name, err)
+		}
+	}
+	if err := s.m.pg.SetSetting(flag, "done"); err != nil {
+		return err
+	}
+	s.m.interceptor.Invalidate()
+	log.Printf("[arsenal] seeded %d intercept rules", len(rules))
+	return nil
+}
+
+// seedArsenalToolConfig registers the arsenal custom-tool keys into the
+// intercept-enabled tool set so they enter the intercept / guard / honeypot path
+// (closing the gap where custom script tools bypassed the safety rails). It merges
+// the keys with the current enabled set — which falls back to Ultra's built-in
+// defaults when unset — so the defaults are preserved. Gated by a one-time flag.
+func (s *Server) seedArsenalToolConfig() error {
+	const flag = "arsenal_tool_config_v1"
+	if v, _, _ := s.m.pg.GetSetting(flag); v == "done" {
+		return nil
+	}
+	defs, err := artex.CustomToolDefs()
+	if err != nil {
+		return fmt.Errorf("read embedded tool defs: %w", err)
+	}
+	cur, err := s.m.interceptor.GetEnabledTools()
+	if err != nil {
+		return fmt.Errorf("read enabled tools: %w", err)
+	}
+	seen := make(map[string]bool, len(cur)+len(defs))
+	merged := make([]string, 0, len(cur)+len(defs))
+	for _, n := range cur {
+		if !seen[n] {
+			seen[n] = true
+			merged = append(merged, n)
+		}
+	}
+	for _, def := range defs {
+		var t struct {
+			Key string `json:"key"`
+		}
+		if err := json.Unmarshal(def.Data, &t); err != nil {
+			return fmt.Errorf("parse tool %s.json: %w", def.Name, err)
+		}
+		if t.Key != "" && !seen[t.Key] {
+			seen[t.Key] = true
+			merged = append(merged, t.Key)
+		}
+	}
+	if err := s.m.interceptor.SetEnabledTools(merged); err != nil {
+		return fmt.Errorf("persist enabled tools: %w", err)
+	}
+	if err := s.m.pg.SetSetting(flag, "done"); err != nil {
+		return err
+	}
+	log.Printf("[arsenal] registered %d custom tools into the intercept-enabled set (total %d)", len(defs), len(merged))
+	return nil
+}
