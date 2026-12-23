@@ -64,15 +64,35 @@ resurrected** on restart.
 
 ## Verification status
 
-Run against Go 1.27:
+### `make verify` — end-to-end runtime proof (recommended)
 
-- `go build ./...` and `go vet ./...` — clean.
-- Unit tests (no DB): `go test .` (embed counts, rules/presets), `go test ./db/ -run
-  TestBuiltinSkillVisibility` (per-agent budget), `go test ./server/ -run
-  TestExecPythonHonorsProxyEnv` (Phase 5 proxy invariant).
-- Integration test against a live Postgres (skips without `ARTEX_PG_DSN`):
-  `go test ./server/ -run TestArsenalSeedIntegration` — asserts all 29 tools, 6 rules, the
-  merged guard set and 12 disabled presets land; idempotent on re-run.
+```sh
+make verify          # needs docker + go; manages its own throwaway Postgres
+```
+
+This is the one command that proves the fork's core claim. It spins up a throwaway
+`postgres:16-alpine`, then (see `scripts/verify-runtime.sh` for the full rationale):
+
+1. **Content** — runs `TestArsenalSeedIntegration` (key-level: every embedded tool, rule
+   and MCP preset lands).
+2. **Wiring** — boots the real `cmd/artex` binary from an *empty* database and confirms the
+   four `[arsenal]` seed lines appear, with no panic, and the HTTP API answers.
+3. **Persisted** — queries the database: custom tools == `custom-tools/*.json` shipped,
+   every MCP preset disabled, all four one-time seed flags set, and strict curation applied
+   (the `pentest` agent sees far fewer skills than exist on disk).
+4. **Idempotent + operator-safe** — deletes one arsenal tool, reboots, and confirms the
+   second boot does *not* re-seed and does *not* resurrect the deleted tool.
+
+It cleans up the container and temp files on exit and never touches your working tree.
+
+### Lower-level checks (run against Go 1.27)
+
+- `make build` / `make test` — `go build ./...`, `go vet ./...`, and unit tests (embed
+  counts, per-agent skill budget, the Phase 5 `TestExecPythonHonorsProxyEnv` proxy invariant);
+  DB-backed tests skip themselves without `ARTEX_PG_DSN`.
+- `make test-db` — DB integration tests against an `ARTEX_PG_DSN` you provide (what CI's
+  `go-db` matrix runs); `make verify` runs the arsenal one for you.
+- `make docs-links` — the internal doc link/image/anchor merge gate.
 - **Image build is CI-verified, not buildable in a restricted-network sandbox** (it needs
   Debian apt, the GitHub API and raw.githubusercontent.com). Locally confirmed:
   `docker build --check` (no warnings) and `docker compose config`.
