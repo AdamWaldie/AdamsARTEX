@@ -2,6 +2,14 @@
 
 한국어 · [English](MAINTAINING.en.md)
 
+> **AdamsARTEX fork note.** This document was inherited from `jiwoochris/artex-global`
+> and its `origin`/`upstream` values (origin = `jiwoochris/artex-global`, upstream =
+> `Autumn-27/ARTEX`) describe **that** layer. For the **AdamsARTEX** fork
+> (`AdamWaldie/AdamsARTEX`), `jiwoochris/artex-global` is now the *upstream*; the
+> fork-specific sync/release/self-update loop and the native-arsenal re-verification
+> step (`make verify`) are in **[docs/FORK-MAINTENANCE.md](docs/FORK-MAINTENANCE.md)**.
+> The release pipeline and localization-drift mechanics below still apply.
+
 이 문서는 **메인테이너**가 원본 저장소 [Autumn-27/ARTEX](https://github.com/Autumn-27/ARTEX)(현재 접속 불가, 2026-10 확인)의
 변경을 따라잡으면서 다국어 현지화를 유지하는 절차를 정리한 것입니다. 기여 범위·법적 책임·
 현지화 방침은 [CONTRIBUTING.md](CONTRIBUTING.md)에, 사용자용 안내는 [README.ko.md](README.ko.md)에
@@ -379,9 +387,11 @@ git push origin v0.3.15
 
 ### 9.4 Docker 이미지 네임스페이스
 
-이미지는 이 포크가 소유한 `ghcr.io/jiwoochris/artex-global` 로 발행하고, `docker-compose.yml` 도 이
-이미지를 받습니다(2026-10-11 결정, `work/DECISIONS-FOR-JIWOO.md` 8번 항목). 상류의
-`autumn27/artex` 는 Docker Hub 에서 내려갔고 이 포크에는 push 권한도 없어 쓰지 않습니다.
+이미지는 이 포크가 소유한 GHCR 네임스페이스로 발행하고, `docker-compose.yml` 도 이 이미지를
+받습니다. **AdamsARTEX 포크에서는 `ghcr.io/adamwaldie/adamsartex`** 입니다(release.yml 의
+`IMAGE_NAMESPACE` · docker-compose.yml 의 `image:` · `selfupdate.Repo` 세 곳이 함께 움직여야
+합니다 — docs/FORK-MAINTENANCE.md 참조). 상류의 `autumn27/artex` 는 Docker Hub 에서 내려갔고
+이 포크에는 push 권한도 없어 쓰지 않습니다.
 GHCR 패키지는 처음 발행될 때 비공개로 만들어질 수 있으니, 첫 릴리스 뒤 패키지 설정에서 공개
 (public)인지 확인합니다. 비공개면 `docker compose pull` 이 인증 오류로 실패합니다.
 

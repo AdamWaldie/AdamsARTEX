@@ -10,13 +10,18 @@ import (
 	"time"
 )
 
-// Repo 是发布源。写死而不是做成配置项：更新源可配等于给任何能改配置的人一条
-// 远程代码执行通道，对一个渗透测试平台来说这个口子开不得。
+// Repo is the self-updater's release source. It is hardcoded, NOT a config
+// option, on purpose: a configurable update source is a remote-code-execution
+// channel for anyone who can edit config — unacceptable for a pentest platform.
+// 发布源写死而非做成配置项：更新源可配等于给任何能改配置的人一条 RCE 通道。
 //
-// Autumn-27/artex 已不可达（GitHub 返回 404），自更新链路因此一直是坏的。
-// 本仓库自身的发行版发布在 jiwoochris/artex-global，与 docker-compose.yml 里
-// 的镜像源一致；这里改为指向它。
-const Repo = "jiwoochris/artex-global"
+// This is the AdamsARTEX fork, so the updater pulls from THIS fork's own GitHub
+// Releases. .github/workflows/release.yml publishes exactly the assets this
+// updater expects: artex-<ver>-<os>-<arch>.zip packages + a SHA256SUMS manifest.
+// Fork chain: AdamWaldie/AdamsARTEX  ←  jiwoochris/artex-global (ARTEX-Ultra,
+// ko-localized)  ←  Autumn-27/ARTEX (original, unreachable since 2026-10).
+// The sync + release loop is documented in docs/FORK-MAINTENANCE.md.
+const Repo = "AdamWaldie/AdamsARTEX"
 
 // latestURL 是 GitHub 的"最新正式版"接口。它会自动跳过 prerelease 和 draft。
 const latestURL = "https://api.github.com/repos/" + Repo + "/releases/latest"

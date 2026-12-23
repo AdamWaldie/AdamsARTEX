@@ -125,6 +125,13 @@ traffic capture on if you want script/command-tool egress recorded.
 - **AGPL §13.** Modifying this combined work and hosting it for others triggers the source-offer
   obligation. Get your own legal review before hosting it for colleagues or customers.
 
+## Keeping the fork current
+
+This fork pulls upstream changes from `jiwoochris/artex-global` (ARTEX-Ultra), re-verifies the
+arsenal with `make verify`, and publishes its own releases — and deployments self-update from
+**this** fork (`AdamWaldie/AdamsARTEX`), not upstream. The full loop (remotes, sync, release,
+self-update, and the image dry-run) is in [FORK-MAINTENANCE.md](FORK-MAINTENANCE.md).
+
 ## The installer is now secondary
 
 `scripts/artex_kit.py` remains as an **optional** way to apply the MIT-origin arsenal assets to
