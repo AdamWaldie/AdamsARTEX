@@ -24,10 +24,13 @@ class KitValidationTests(unittest.TestCase):
         # Skills grow over time; assert the manifest and the shipped directories agree
         # rather than pinning a number that goes stale on every addition.
         self.assertGreaterEqual(len(m["skills"]), 29)
-        self.assertEqual(
-            sorted(m["skills"]),
-            sorted(p.name for p in (ROOT / "skills").iterdir() if (p / "SKILL.md").is_file()),
-        )
+        # In the ARTEX-Ultra fork, skills/ is a UNION of the kit's skills and the
+        # platform's own (api-recon, playwright-cli, scopesentry), so strict equality
+        # no longer holds. The invariant that matters for the installer: every skill the
+        # manifest lists is actually shipped on disk.
+        shipped = {p.name for p in (ROOT / "skills").iterdir() if (p / "SKILL.md").is_file()}
+        missing = sorted(set(m["skills"]) - shipped)
+        self.assertEqual(missing, [], "manifest skills missing on disk: %s" % missing)
         self.assertEqual(len(m["custom_tools"]), 29)
         self.assertEqual(len(m["mcps"]), 12)
         self.assertEqual(len(m["intercept_rules"]), 6)

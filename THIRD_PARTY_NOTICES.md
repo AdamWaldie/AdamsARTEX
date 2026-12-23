@@ -10,6 +10,17 @@ MIT License — Copyright (c) 2026 Joas A Santos & Red Team Leaders. Permission 
 
 The `pentest-web-methodology`, `pentest-internal-network`, `pentest-mobile`, `bugbounty-hunter` and `web-payloads-advanced` skills adapt community prompt libraries and checklists. Their content is intended for authorized security testing only.
 
-## ARTEX
+## ARTEX / ARTEX-Ultra
 
-ARTEX is a separate project distributed under AGPL-3.0 at https://github.com/BaaRai/ARTEX. This kit does not redistribute ARTEX source code; it installs additive skills, tools, rules and configuration into an existing ARTEX checkout.
+ARTEX and the ARTEX-Ultra fork are distributed under **AGPL-3.0**. The arsenal-kit
+assets alone (skills, tools, MCP presets, rules) do not redistribute ARTEX source
+code; the installer (`scripts/artex_kit.py`) only applies them to a separate ARTEX
+checkout.
+
+**This repository, however, is a fork that vendors ARTEX-Ultra's full source**
+(`github.com/Autumn-27/artex`, upstream mirrored from ARTEX-Ultra) and folds the
+arsenal assets in so they ship built-in. Because it redistributes ARTEX-Ultra
+source, **the combined work in this repository is licensed under AGPL-3.0-or-later**
+(`LICENSE`). The ARTEX-Ultra source is © its respective authors under AGPL-3.0.
+Hosting a modified combined work for others (over a network) triggers the AGPL §13
+source-offer obligation. See `NOTICE`.

@@ -3,7 +3,9 @@
   "version": "1.2.0",
   "description": "Complete upgrade kit for ARTEX: offensive skills, custom tools, MCP presets, C2 adapters, redirector/tunnel, hardening rules, decoy/honeypot detection, stealth/fingerprint removal and a cross-platform installer for Windows, macOS and Linux.",
   "artex_upstream": "https://github.com/BaaRai/ARTEX",
-  "license": "MIT",
+  "license": "AGPL-3.0-or-later",
+  "arsenal_assets_license": "MIT",
+  "licensing_note": "The AdamsARTEX arsenal assets listed in this manifest (skills, custom tools, MCP presets, intercept rules) are authored by AdamsARTEX and are MIT-licensed in origin. This repository is a fork that vendors ARTEX-Ultra (AGPL-3.0) and folds these assets in, so the combined work distributed here is AGPL-3.0-or-later. The installer (scripts/artex_kit.py) can still apply the MIT-origin assets to a separate, unmodified ARTEX checkout. See NOTICE and THIRD_PARTY_NOTICES.md.",
   "skills": [
     "ad-acl-delegation-abuse",
     "ad-adcs-escalation",

@@ -2,6 +2,13 @@
 
 Audited 2026-12-22. Analysis only: ARTEX-Ultra was not modified. For authorized, in-scope engagements only.
 
+> **Scope of this document:** it audits the **external-overlay** path — the installer
+> (`scripts/artex_kit.py`) applying the arsenal to a *separate, stock* ARTEX over the HTTP API.
+> This repository is now a **fork** that vendors ARTEX-Ultra and seeds the arsenal built-in;
+> several gaps below (notably §4 and §5) are **closed natively in the fork**. For the fork
+> itself, see [`FORK.md`](FORK.md). Inline "corrected" notes mark where the fork changes a
+> finding.
+
 - **Ultra (platform):** `markmini1234/ARTEX-Ultra` @ `e71b3b3` (2026-12-14). Module `github.com/Autumn-27/artex`. AGPL-3.0.
 - **Kit (this repo):** v1.2.0 (`manifest.json`). Built against `BaaRai/ARTEX` v0.7.2. MIT.
 - **Skill runtime:** `Autumn-27/norma` v0.4.4 (Ultra `go.mod:6`).

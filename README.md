@@ -8,6 +8,10 @@
 
 <br>
 
+> **AdamsARTEX fork.** This repository is a fork of ARTEX-Ultra with the **AdamsARTEX arsenal built in** — 59 offensive skills, 29 custom tools, 6 intercept rules and 12 MCP presets are seeded at startup, no external installer required. The combined work is distributed under **AGPL-3.0**. For **authorized, in-scope security testing only.** See **[docs/FORK.md](docs/FORK.md)** for what the fork changes and how it is built, and **[NOTICE](NOTICE)** for licensing.
+
+<br>
+
 [![Follow on X](https://img.shields.io/badge/Follow-@dahaozi130-000000?style=for-the-badge&logo=x&logoColor=white)](https://x.com/dahaozi130)
 [![GitHub](https://img.shields.io/github/stars/markmini1234/ARTEX-Ultra?style=for-the-badge&logo=github&color=181717)](https://github.com/markmini1234/ARTEX-Ultra)
 [![license: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue?style=for-the-badge)](LICENSE)
