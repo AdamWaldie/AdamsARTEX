@@ -815,7 +815,7 @@ type MCPServer struct {
 	Env       json.RawMessage `json:"env"`
 	URL       string          `json:"url,omitempty"`
 	Enabled   bool            `json:"enabled"`
-	Insecure  bool            `json:"insecure"` // http: skip TLS cert verification (self-signed servers, issue #108)
+	Insecure  bool            `json:"insecure"`        // http: skip TLS cert verification (self-signed servers, issue #108)
 	Tools     []string        `json:"tools,omitempty"` // cached tool names (mcp_tools_cache)
 }
 
@@ -925,6 +925,25 @@ func (d *DB) SaveMCP(m *MCPServer) (int64, error) {
 	_, err := d.Exec(`UPDATE mcp_servers SET name=$1,transport=$2,command=NULLIF($3,''),args=$4,env=$5,url=NULLIF($6,''),enabled=$7,insecure=$8 WHERE id=$9`,
 		m.Name, m.Transport, m.Command, args, env, m.URL, m.Enabled, m.Insecure, m.ID)
 	return m.ID, err
+}
+
+// SeedMCPIfAbsent inserts a built-in-shipped MCP preset only if no server with
+// the same name exists (ON CONFLICT (name) DO NOTHING, like the browser-MCP seed),
+// so user edits (args/env/url/enabled/visibility) are never clobbered on restart.
+// The caller gates the whole arsenal-MCP seed behind a one-time settings flag.
+func (d *DB) SeedMCPIfAbsent(m *MCPServer) error {
+	args, env := string(m.Args), string(m.Env)
+	if args == "" {
+		args = "[]"
+	}
+	if env == "" {
+		env = "{}"
+	}
+	_, err := d.Exec(`INSERT INTO mcp_servers(name,transport,command,args,env,url,enabled,insecure)
+VALUES ($1,$2,NULLIF($3,''),$4,$5,NULLIF($6,''),$7,$8)
+ON CONFLICT (name) DO NOTHING`,
+		m.Name, m.Transport, m.Command, args, env, m.URL, m.Enabled, m.Insecure)
+	return err
 }
 
 func (d *DB) DeleteMCP(id int64) error {

@@ -343,6 +343,9 @@ func New(ctx context.Context, m *Manager, skillDir string, dataDir string, keyDi
 		if err := s.seedArsenalToolConfig(); err != nil {
 			log.Printf("[arsenal] tool-config seed: %v", err)
 		}
+		if err := s.seedArsenalMCP(); err != nil {
+			log.Printf("[arsenal] mcp-preset seed: %v", err)
+		}
 		go newScheduler(s).Run(s.ctx) // P3 触发器调度(定时/finding/目标事件),仅自定义 agent
 		// 漏洞 IM 推送投递引擎。与 Scheduler 并列但独立：推送的实时性要求(3s)
 		// 与触发器的业务节奏不同，且两者失败互不牵连——推送卡住不该影响 agent 触发。

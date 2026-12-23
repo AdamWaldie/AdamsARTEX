@@ -120,3 +120,32 @@ func (s *Server) seedArsenalToolConfig() error {
 	log.Printf("[arsenal] registered %d custom tools into the intercept-enabled set (total %d)", len(defs), len(merged))
 	return nil
 }
+
+// seedArsenalMCP seeds the embedded MCP presets into the mcp_servers table on
+// first boot, always DISABLED (the operator enables and configures what they need;
+// stdio presets are additionally refused under ARTEX_TOOL_SANDBOX=sandbox). Insert
+// -if-absent by name, gated by a one-time flag so deletes/edits are not resurrected.
+func (s *Server) seedArsenalMCP() error {
+	const flag = "arsenal_mcp_presets_v1"
+	if v, _, _ := s.m.pg.GetSetting(flag); v == "done" {
+		return nil
+	}
+	var presets []db.MCPServer
+	if err := json.Unmarshal(artex.MCPPresetsJSON(), &presets); err != nil {
+		return fmt.Errorf("parse embedded MCP presets: %w", err)
+	}
+	for i := range presets {
+		if presets[i].Name == "" {
+			return fmt.Errorf("embedded MCP preset has no name")
+		}
+		presets[i].Enabled = false // ship disabled regardless of the preset value
+		if err := s.m.pg.SeedMCPIfAbsent(&presets[i]); err != nil {
+			return fmt.Errorf("seed MCP preset %q: %w", presets[i].Name, err)
+		}
+	}
+	if err := s.m.pg.SetSetting(flag, "done"); err != nil {
+		return err
+	}
+	log.Printf("[arsenal] seeded %d MCP presets (disabled)", len(presets))
+	return nil
+}
