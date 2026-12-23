@@ -21,8 +21,12 @@
 - `.md` 가 아닌 파일을 가리키는 링크의 `#` 뒤 조각(예: 소스 코드 줄 번호): 헤딩
   앵커가 아니므로 파일 실존만 확인하고 앵커는 검사하지 않는다.
 - 이미지 참조의 `#` 조각: 이미지에는 헤딩 앵커가 의미가 없다.
-- fenced code block(``` 또는 ~~~ 로 감싼 블록) 안의 예시 링크·헤딩 꼴 주석:
-  실제 참조·헤딩이 아니라 코드 예시이므로 건너뛴다.
+- fenced code block(``` 또는 ~~~ 로 감싼 블록)·인라인 코드 스팬(`…`) 안의
+  링크·헤딩 꼴 텍스트: 실제 참조·헤딩이 아니라 코드·페이로드 예시이므로 건너뛴다
+  (CommonMark 도 코드 안의 `[text](url)` 를 링크로 파싱하지 않는다).
+- `skills/<skill>/references/*.md` 참조 코퍼스: 에이전트가 읽는 페이로드·명령
+  레퍼런스 덤프로, 사람이 오가는 내비게이션 문서가 아니다(아래 is_reference_corpus
+  주석 참고). 검사 대상은 프로젝트가 유지하는 문서와 각 스킬의 SKILL.md 이다.
 
 표준 라이브러리만 쓰고 네트워크에 접속하지 않는다. 실행: `python3 -I scripts/check-doc-links.py`
 """
@@ -46,10 +50,35 @@ EXTERNAL_PREFIXES = ("http://", "https://", "mailto:", "tel:", "data:")
 ATX_HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
 # 헤딩 텍스트 안의 인라인 마크다운을 걷어내 순수 텍스트만 남긴다.
 MD_INLINE_LINK = re.compile(r"\[([^\]]*)\]\([^)]*\)")
+# 인라인 코드 스팬(`…`·``…``). CommonMark 는 코드 스팬 안의 `[text](url)` 를
+# 링크로 파싱하지 않으므로, 링크·이미지 검사 전에 걷어낸다. 여는 백틱 런과
+# 같은 길이의 닫는 백틱 런으로 끝나는 가장 짧은 스팬을 지운다(길이 보존용 공백
+# 치환이라 줄 안 다른 실제 링크의 위치는 그대로 유지된다). 코드 스팬은 한 줄
+# 안에서 닫히므로(여러 줄은 fenced 블록이 따로 처리) 줄 단위로 안전하다.
+INLINE_CODE = re.compile(r"(`+)(?:.+?)\1")
+
+
+def strip_inline_code(line: str) -> str:
+    """줄에서 인라인 코드 스팬을 같은 길이의 공백으로 치환해 지운다."""
+    return INLINE_CODE.sub(lambda m: " " * len(m.group(0)), line)
 
 
 def is_external(target: str) -> bool:
     return target.startswith(EXTERNAL_PREFIXES)
+
+
+# 스킬 참조 코퍼스: `skills/<skill>/references/*.md` 는 에이전트가 읽어들이는
+# 페이로드·명령 레퍼런스 덤프이지 사람이 링크로 오가는 문서가 아니다. 공급(업스트림
+# 포크)에서 그대로 들여온 자동 추출 산출물이라 ① `[x](...)`·`<img src=x>` 꼴로
+# 보이는 페이로드가 실제 링크가 아니며 ② 추출 과정에서 코드 펜스(```)가 짝이
+# 어긋나(고아 펜스) 본문이 펜스 안인데도 밖으로 보이는 구간이 생긴다. 이 게이트는
+# 프로젝트가 유지하는 문서(README·docs/·NOTICE 등)와 각 스킬의 SKILL.md 내비게이션
+# 링크 무결성을 지키는 것이 목적이므로, 이 참조 덤프는 검사 대상에서 제외한다.
+REFERENCE_CORPUS = re.compile(r"^skills/[^/]+/references/")
+
+
+def is_reference_corpus(path: str) -> bool:
+    return bool(REFERENCE_CORPUS.match(path))
 
 
 def _is_word_char(ch: str) -> bool:
@@ -117,7 +146,9 @@ def main() -> int:
     tracked = subprocess.check_output(
         ["git", "ls-files"], cwd=root, text=True
     ).splitlines()
-    md_files = [f for f in tracked if f.endswith(".md")]
+    md_files = [
+        f for f in tracked if f.endswith(".md") and not is_reference_corpus(f)
+    ]
 
     slug_cache: dict = {}
 
@@ -142,6 +173,9 @@ def main() -> int:
                 continue
             if in_fence:
                 continue
+            # 인라인 코드 스팬 안의 링크·이미지 꼴은 CommonMark 가 링크로 파싱하지
+            # 않으므로(페이로드·명령 예시가 대부분) 검사에서 제외한다.
+            line = strip_inline_code(line)
             for pattern in (MD_LINK, MD_IMAGE, HTML_IMAGE):
                 for match in pattern.finditer(line):
                     target = match.group(1).strip()

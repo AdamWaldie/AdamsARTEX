@@ -5,6 +5,8 @@ name: docs
 # 파일은 저장소 어디에나 있을 수 있어(예: ../LICENSE·screenshots/en/*.png) paths
 # 필터 없이 모든 변경에 돌린다. 외부 URL(http/https/mailto)은 네트워크에 의존해
 # flaky 하므로 검사하지 않는다 — scripts/check-doc-links.py 가 내부 참조만 본다.
+# 스킬 참조 코퍼스(skills/<skill>/references/*.md)는 에이전트가 읽는 페이로드 덤프라
+# 링크 꼴 페이로드·추출 펜스 아티팩트가 많아 게이트에서 제외한다(스크립트 주석 참고).
 # 파이썬 표준 라이브러리만 쓰고 네트워크에 접속하지 않아 결정론적으로 끝나므로,
 # Docker Hub 속도 제한 같은 외부 요인으로 깜빡이지 않는다. Go 빌드·정적 분석·테스트는
 # ci.yml, 탐지 규칙 재현은 detections.yml, 한국어 UI 빌드는 web.yml 이 맡는다.
