@@ -8,6 +8,10 @@ The upstream ARTEX project's per-version release history (0.3.x and earlier) and
 
 ## [Unreleased]
 
+## [1.0.0] · 2026-12-24 · AdamsARTEX first release (ARTEX Ultra + native arsenal)
+
+First official release of the AdamsARTEX fork. On top of ARTEX Ultra, it seeds the AdamsARTEX arsenal natively at startup — 59 offensive skills, 29 custom tools, 6 intercept hardening rules, 12 MCP presets, C2 adapters, decoy/honeypot detection, and a redirector/tunnel hop. Self-update and the container image are published from this fork (`AdamWaldie/AdamsARTEX`). The changes included in this release are listed below.
+
 ### Coverage-guided pentest planning
 
 - **Problem-domain coverage per asset (shipped).** Every in-scope HTTP asset is tracked against nine problem domains — authentication, access control, injection/code execution, XSS, SSRF, file/deserialization, business logic, exposure/configuration and service surface. Host-only assets get the service and exposure checks, and apps get identity and business-logic checks. A domain counts as tested when a fact or a finding anchored to that asset names it, and a negative result such as "tested SQL injection, not injectable" counts too. The planner sees the gaps in `graph_overview` and can dispatch a focused follow-up intent, and the task overview shows the same matrix to the operator. Missing means "not examined yet", never "vulnerable".
