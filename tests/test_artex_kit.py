@@ -21,11 +21,20 @@ class KitValidationTests(unittest.TestCase):
 
     def test_manifest_counts(self):
         m = kit.load_manifest()
-        self.assertEqual(len(m["skills"]), 29)
+        # Skills grow over time; assert the manifest and the shipped directories agree
+        # rather than pinning a number that goes stale on every addition.
+        self.assertGreaterEqual(len(m["skills"]), 29)
+        # In the ARTEX-Ultra fork, skills/ is a UNION of the kit's skills and the
+        # platform's own (api-recon, playwright-cli, scopesentry), so strict equality
+        # no longer holds. The invariant that matters for the installer: every skill the
+        # manifest lists is actually shipped on disk.
+        shipped = {p.name for p in (ROOT / "skills").iterdir() if (p / "SKILL.md").is_file()}
+        missing = sorted(set(m["skills"]) - shipped)
+        self.assertEqual(missing, [], "manifest skills missing on disk: %s" % missing)
         self.assertEqual(len(m["custom_tools"]), 29)
         self.assertEqual(len(m["mcps"]), 12)
         self.assertEqual(len(m["intercept_rules"]), 6)
-        self.assertEqual(len(m["env_profiles"]), 4)
+        self.assertIn("ultra", m["env_profiles"])
 
     def test_skill_frontmatter_names(self):
         for name in kit.load_manifest()["skills"]:
@@ -67,15 +76,16 @@ class InstallerTests(unittest.TestCase):
         self.assertEqual(kit.find_artex(str(self.artex)), self.artex.resolve())
 
     def test_install_and_uninstall_skills(self):
+        n = len(kit.load_manifest()["skills"])
         res = kit.install_skills(self.artex)
-        self.assertEqual(len(res["installed"]), 29)
+        self.assertEqual(len(res["installed"]), n)
         self.assertEqual(res["skipped"], [])
         for name in kit.load_manifest()["skills"]:
             self.assertTrue((self.artex / "skills" / name / "SKILL.md").is_file())
         state = kit.load_state(self.artex)
-        self.assertEqual(len(state["installed_skills"]), 29)
+        self.assertEqual(len(state["installed_skills"]), n)
         removed, missing = kit.remove_skills(self.artex)
-        self.assertEqual(len(removed), 29)
+        self.assertEqual(len(removed), n)
         self.assertTrue((self.artex / "skills" / "user-skill" / "SKILL.md").is_file())
 
     def test_conflicting_skill_skipped_then_forced(self):
@@ -374,6 +384,99 @@ class C2AdapterTests(unittest.TestCase):
             self.assertTrue(audit.is_file())
             bad = adapter.perform("execute", session="sess1\nmalicious", command="whoami")
             self.assertFalse(bad["ok"])
+
+
+class UltraAdapterTests(unittest.TestCase):
+    """Stage C: the installer adapts to an ARTEX-Ultra fork (see docs/ULTRA_INTEGRATION.md)."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.artex = pathlib.Path(self.tmp.name) / "ARTEX"
+        (self.artex / "cmd" / "artex").mkdir(parents=True)
+        (self.artex / "cmd" / "artex" / "main.go").write_text("package main\n", encoding="utf-8")
+        (self.artex / "go.mod").write_text("module example\n", encoding="utf-8")
+        (self.artex / "skills").mkdir()
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def _make_ultra(self):
+        (self.artex / "security" / "sandbox").mkdir(parents=True)
+
+    def _make_upstream(self):
+        (self.artex / "landlock").mkdir()
+        (self.artex / "security" / "sandbox").mkdir(parents=True)
+
+    def test_detect_platform(self):
+        self._make_ultra()
+        self.assertEqual(kit.detect_platform(self.artex), "ultra")
+
+    def test_detect_platform_upstream(self):
+        self._make_upstream()
+        self.assertEqual(kit.detect_platform(self.artex), "upstream")
+
+    def test_resolve_profile_substitutes_on_ultra(self):
+        self._make_ultra()
+        self.assertEqual(kit.resolve_profile(self.artex, "opsec"), "ultra")
+        self.assertEqual(kit.resolve_profile(self.artex, "ultra"), "ultra")
+
+    def test_resolve_profile_unchanged_on_upstream(self):
+        self._make_upstream()
+        self.assertEqual(kit.resolve_profile(self.artex, "opsec"), "opsec")
+
+    def test_resolve_skill_dir_from_config(self):
+        target = self.artex / "custom_skills"
+        (self.artex / "config.json").write_text(
+            json.dumps({"skill_dir": str(target)}), encoding="utf-8"
+        )
+        self.assertEqual(kit.resolve_skill_dir(self.artex), target)
+
+    def test_resolve_skill_dir_default(self):
+        self.assertEqual(kit.resolve_skill_dir(self.artex), self.artex / "skills")
+
+    def test_rule_prefix_matches_manifest(self):
+        prefix = kit.rule_prefix()
+        for name in kit.load_manifest()["intercept_rules"]:
+            self.assertTrue(name.startswith(prefix), name)
+
+    def test_ok_status(self):
+        self.assertTrue(kit.ok_status(200))
+        self.assertTrue(kit.ok_status(204))
+        self.assertFalse(kit.ok_status(409))
+        self.assertFalse(kit.ok_status(403))
+
+    def test_ultra_audit_flags_sandbox_and_inert_keys(self):
+        env = {"ARTEX_TOOL_SANDBOX": "host", "ARTEX_NOISE_PROFILE": "quiet"}
+        findings = kit.audit_ultra_env(env)
+        joined = " ".join(m for _, m in findings)
+        self.assertIn("ARTEX_TOOL_SANDBOX", joined)
+        self.assertIn("ARTEX_NOISE_PROFILE", joined)  # reported inert
+
+    def test_sync_tool_config_merges_without_dropping_defaults(self):
+        calls = {}
+        defaults = ["Bash", "WebFetch", "Write"]
+
+        def fake(url, token, method, path, payload=None, timeout=45):
+            calls.setdefault(method, []).append((path, payload))
+            if method == "GET":
+                return 200, {"enabled_tools": list(defaults)}
+            return 200, {"ok": True}
+
+        orig = kit.api_request
+        kit.api_request = fake
+        try:
+            args = type("A", (), {"api_url": "http://x", "token": "t", "token_file": None, "dry_run": False})()
+            res = kit.sync_tool_config(args)
+        finally:
+            kit.api_request = orig
+        put = [p for (p, pl) in calls["PUT"]]
+        self.assertIn("/api/intercept/tool-config", put)
+        sent = calls["PUT"][0][1]["enabled_tools"]
+        for d in defaults:  # built-ins preserved, not overwritten
+            self.assertIn(d, sent)
+        for key in kit.load_manifest()["custom_tools"]:  # kit tools now gated
+            self.assertIn(key, sent)
+        self.assertTrue(res["changed"])
 
 
 if __name__ == "__main__":

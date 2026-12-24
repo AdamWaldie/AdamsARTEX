@@ -1,0 +1,68 @@
+name: image
+# On-demand Docker image build (NO push) — a dry-run that exercises the runtime
+# image end to end without cutting a release. release.yml only builds the image on a
+# version tag, so a broken Dockerfile (a renamed apt package, a moved tool-release
+# asset, a bad COPY path) would otherwise stay hidden until release time. Run this
+# from the Actions tab (workflow_dispatch) before relying on the image, or after any
+# change to the Dockerfile or the arsenal's binary-tool set.
+#
+# It reproduces release.yml's binary build for linux/amd64 (frontend embedded), then
+# builds the image with push:false so every RUN layer runs — apt (incl. sqlmap +
+# NodeSource), the ffuf/httpx/nuclei/subfinder release fetches, the wordlist pulls,
+# the Playwright install, and the COPY of the binary, skills/ and c2/.
+on:
+  workflow_dispatch:
+    inputs:
+      arch:
+        description: "Target arch to build (amd64 or arm64)"
+        type: choice
+        default: amd64
+        options: [amd64, arm64]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: image-${{ github.ref }}-${{ github.event.inputs.arch }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+        working-directory: web
+      - run: npm run build:static
+        working-directory: web
+      - name: Place frontend where go:embed expects it
+        run: |
+          rm -rf server/webui/dist
+          mkdir -p server/webui/dist
+          cp -a web/out/. server/webui/dist/
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26"
+          cache: true
+      - name: Build the ${{ github.event.inputs.arch }} binary (frontend embedded)
+        env:
+          ARCH: ${{ github.event.inputs.arch }}
+        run: |
+          CGO_ENABLED=0 GOOS=linux GOARCH="$ARCH" \
+            go build -tags embedui -o "dist/$ARCH/artex" ./cmd/artex
+      - uses: docker/setup-qemu-action@v3
+        if: github.event.inputs.arch == 'arm64'
+      - uses: docker/setup-buildx-action@v3
+      - name: Build image (dry-run, no push)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/${{ github.event.inputs.arch }}
+          push: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

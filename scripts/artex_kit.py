@@ -15,9 +15,24 @@ import urllib.request
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 MANIFEST_PATH = ROOT / "manifest.json"
 STATE_NAME = ".artex-arsenal-kit.json"
-PROFILES = ["balanced", "stealth", "lab", "opsec"]
+PROFILES = ["balanced", "stealth", "lab", "opsec", "ultra"]
 ENV_START = "# >>> artex-arsenal-kit >>>"
 ENV_END = "# <<< artex-arsenal-kit <<<"
+
+# Env profiles that only mean something on an upstream-style ARTEX (BaaRai v0.7.x).
+# On an ARTEX-Ultra fork these keys are never read, so applying one is a silent
+# no-op that reports a hardening posture that is not in force. detect_platform()
+# steers Ultra checkouts to the "ultra" profile instead (see docs/ULTRA_INTEGRATION.md).
+LEGACY_PROFILES = ("balanced", "stealth", "lab", "opsec")
+# Ultra roles that may write intercept rules / tool-config (server/rbac.go).
+SECURITY_WRITE_ROLES = ("admin", "security_admin", "security_operator")
+# Keys the legacy profiles set that an ARTEX-Ultra fork never reads.
+LEGACY_ULTRA_INERT_KEYS = (
+    "ARTEX_SANDBOX", "ARTEX_LANDLOCK", "ARTEX_UNTRUSTED_BOUNDARY", "ARTEX_NOISE_PROFILE",
+    "ARTEX_TARGET_USER_AGENT", "ARTEX_UPDATE_CHECK", "ARTEX_SHARED_BROWSER",
+    "ARTEX_DNSLOG_POLL_INTERVAL", "ARTEX_ANTIPOLL_REPEAT", "ARTEX_FAILLOOP_REPEAT",
+    "ARTEX_SANDBOX_INTERACTIVE_SHELL", "ARTEX_WORKER_EXTRA_BINDS",
+)
 FORBIDDEN_TERMS = (r"(?i)\bunico\b", r"(?i)@unico\.io", r"(?i)acesso-io", r"(?i)security-offsec")
 PLACEHOLDER_SECRETS = ("AKIAIOSFODNN7EXAMPLE", "sk_test_", "your-api-key-here")
 SECRET_PATTERNS = (
@@ -70,6 +85,34 @@ def iter_text_files(base):
         if p.suffix.lower() in (".png", ".jpg", ".jpeg", ".gif", ".webp", ".pdf", ".zip", ".gz", ".sqlite", ".bin"):
             continue
         yield p
+
+
+# The kit's own asset locations. The secret/forbidden-term scan is scoped to these
+# rather than the whole repository, because in the ARTEX-Ultra fork the repo also
+# contains the vendored platform tree (cmd/, server/, agent/, db/, security/, web/,
+# …) — that is ARTEX-Ultra's source, not the arsenal kit's content, and it legitimately
+# contains things like secret-detection regexes that would trip this kit validator.
+KIT_ASSET_DIRS = ("custom-tools", "rules", "mcps", "presets", "c2", "redirector", "scripts")
+KIT_TOP_FILES = ("manifest.json", "install.ps1", "uninstall.ps1", "uninstall.sh")
+
+
+def _kit_text_files(manifest):
+    """Yield the kit's own text files (asset dirs + manifest-listed skills + top-level
+    kit files), de-duplicated. Excludes the vendored ARTEX-Ultra platform tree."""
+    seen = set()
+    roots = [ROOT / d for d in KIT_ASSET_DIRS]
+    roots += [ROOT / "skills" / name for name in manifest.get("skills", [])]
+    for base in roots:
+        if base.is_dir():
+            for p in iter_text_files(base):
+                if p not in seen:
+                    seen.add(p)
+                    yield p
+    for fname in KIT_TOP_FILES:
+        p = ROOT / fname
+        if p.is_file() and p not in seen:
+            seen.add(p)
+            yield p
 
 
 def parse_frontmatter(text):
@@ -184,7 +227,7 @@ def validate_repo():
                 if line and not line.startswith("#") and "=" not in line:
                     errors.append("env profile %s: bad line: %s" % (profile, line))
     self_path = pathlib.Path(__file__).resolve()
-    for p in iter_text_files(ROOT):
+    for p in _kit_text_files(manifest):
         if p.resolve() == self_path:
             continue
         text = read_text(p)
@@ -227,6 +270,56 @@ def find_artex(explicit=None):
         if looks_like_artex(r):
             return r
     return None
+
+
+def detect_platform(artex):
+    """Return 'ultra' for an ARTEX-Ultra fork, 'upstream' for BaaRai-style ARTEX.
+
+    Ultra keeps its isolation code under security/sandbox/ and drops the top-level
+    landlock/ tree that upstream carries; that pair is a reliable discriminator
+    without parsing go.mod. Unknown layouts fall back to 'upstream' so behaviour is
+    unchanged for anything this installer was originally written against.
+    """
+    artex = pathlib.Path(artex)
+    if (artex / "security" / "sandbox").is_dir() and not (artex / "landlock").is_dir():
+        return "ultra"
+    return "upstream"
+
+
+def resolve_skill_dir(artex):
+    """Resolve the skill root the way ARTEX does: ARTEX_SKILL_DIR, then config.json
+    skill_dir, then <checkout>/skills. The kit only ever wrote to <checkout>/skills,
+    which silently misses a relocated skill root."""
+    artex = pathlib.Path(artex)
+    env_dir = os.environ.get("ARTEX_SKILL_DIR", "").strip()
+    if env_dir:
+        return pathlib.Path(env_dir)
+    cfg = artex / "config.json"
+    if cfg.is_file():
+        try:
+            doc = json.loads(read_text(cfg))
+            if isinstance(doc, dict) and str(doc.get("skill_dir", "")).strip():
+                return pathlib.Path(str(doc["skill_dir"]).strip())
+        except Exception:
+            pass
+    return artex / "skills"
+
+
+def rule_prefix():
+    """The bracketed prefix shared by the kit's intercept rule names, derived from
+    the manifest so a rename stays consistent with the uninstall filter."""
+    names = load_manifest().get("intercept_rules", [])
+    for name in names:
+        m = re.match(r"^(\[[^\]]+\]\s+)", name)
+        if m:
+            return m.group(1)
+    return "[arsenal] "
+
+
+def ok_status(code):
+    """ARTEX returns 200 today, but any 2xx is success; treat it as such so a future
+    201/204 does not read as a failure."""
+    return 200 <= code < 300
 
 
 def load_state(artex):
@@ -332,7 +425,7 @@ def apply_env_profile(artex, profile, force=False, dry_run=False):
 
 def install_skills(artex, force=False, dry_run=False):
     artex = pathlib.Path(artex)
-    dest_root = artex / "skills"
+    dest_root = resolve_skill_dir(artex)
     if not dest_root.is_dir():
         raise SystemExit("ARTEX skills directory not found: %s" % dest_root)
     state = load_state(artex)
@@ -377,10 +470,11 @@ def install_skills(artex, force=False, dry_run=False):
 
 def remove_skills(artex):
     artex = pathlib.Path(artex)
+    dest_root = resolve_skill_dir(artex)
     state = load_state(artex)
     removed, missing = [], []
     for name in state.get("installed_skills", []):
-        p = artex / "skills" / name
+        p = dest_root / name
         if p.is_dir():
             shutil.rmtree(p)
             removed.append(name)
@@ -444,12 +538,12 @@ def sync_tools(args):
             info("would sync custom tool %s" % name)
             continue
         code, body = api_request(url, token, "POST", "/api/tools/custom", tool)
-        if code == 200:
+        if ok_status(code):
             created.append(name)
             continue
         if code == 409:
             code2, body2 = api_request(url, token, "PUT", "/api/tools/custom/" + name, tool)
-            if code2 == 200:
+            if ok_status(code2):
                 updated.append(name)
                 continue
             failed.append("%s (update HTTP %s: %s)" % (name, code2, body2))
@@ -462,7 +556,7 @@ def sync_mcp(args):
     url, token = require_api(args)
     presets = json.loads(read_text(ROOT / "mcps" / "presets.json"))
     code, body = api_request(url, token, "GET", "/api/mcp")
-    if code != 200:
+    if not ok_status(code):
         raise SystemExit("failed to list MCP servers: HTTP %s %s" % (code, body))
     existing = {m.get("name"): m for m in body.get("servers", []) if isinstance(m, dict)}
     created, updated, skipped, failed = [], [], [], []
@@ -484,13 +578,13 @@ def sync_mcp(args):
                 new_env[k] = v
             merged["env"] = new_env
             code, body = api_request(url, token, "POST", "/api/mcp", merged)
-            if code == 200:
+            if ok_status(code):
                 updated.append(name)
             else:
                 failed.append("%s (HTTP %s: %s)" % (name, code, body))
         else:
             code, body = api_request(url, token, "POST", "/api/mcp", preset)
-            if code == 200:
+            if ok_status(code):
                 created.append(name)
             else:
                 failed.append("%s (HTTP %s: %s)" % (name, code, body))
@@ -501,7 +595,7 @@ def sync_rules(args):
     url, token = require_api(args)
     rules = json.loads(read_text(ROOT / "rules" / "arsenal-intercept-rules.json"))
     code, body = api_request(url, token, "GET", "/api/intercept/rules")
-    if code != 200:
+    if not ok_status(code):
         raise SystemExit("failed to list intercept rules: HTTP %s %s" % (code, body))
     existing = {r.get("name"): r for r in body.get("rules", []) if isinstance(r, dict)}
     created, updated, failed = [], [], []
@@ -513,13 +607,13 @@ def sync_rules(args):
         if name in existing:
             rid = existing[name].get("id")
             code, body = api_request(url, token, "PUT", "/api/intercept/rules/%s" % rid, rule)
-            if code == 200:
+            if ok_status(code):
                 updated.append(name)
             else:
                 failed.append("%s (HTTP %s: %s)" % (name, code, body))
         else:
             code, body = api_request(url, token, "POST", "/api/intercept/rules", rule)
-            if code == 200:
+            if ok_status(code):
                 created.append(name)
             else:
                 failed.append("%s (HTTP %s: %s)" % (name, code, body))
@@ -541,7 +635,7 @@ def sync_visibility(args):
             info("would enable %d skill(s) for agent %s" % (len(skills), agent))
             continue
         code, body = api_request(url, token, "GET", "/api/agents/%s/visibility" % agent)
-        if code != 200:
+        if not ok_status(code):
             results[agent] = "skipped (HTTP %s)" % code
             continue
         cur_mcp = body.get("mcp", []) if isinstance(body, dict) else []
@@ -551,8 +645,49 @@ def sync_visibility(args):
             results[agent] = "unchanged"
             continue
         code, resp = api_request(url, token, "PUT", "/api/agents/%s/visibility" % agent, {"mcp": cur_mcp, "skill": merged})
-        results[agent] = "updated" if code == 200 else "failed (HTTP %s: %s)" % (code, resp)
+        results[agent] = "updated" if ok_status(code) else "failed (HTTP %s: %s)" % (code, resp)
     return results
+
+
+def whoami(url, token):
+    """Return (username, role) for the token, or None. Tries Ultra's /api/auth/me
+    first, then the older /api/me."""
+    for path in ("/api/auth/me", "/api/me"):
+        try:
+            code, body = api_request(url, token, "GET", path, timeout=5)
+        except Exception:
+            continue
+        if ok_status(code) and isinstance(body, dict):
+            return body.get("username"), body.get("role")
+    return None
+
+
+def sync_tool_config(args):
+    """Bring the kit's custom tools under the intercept/guard layer.
+
+    ARTEX only runs intercept rules, the risk/honeypot assessor and egress checks
+    for tools in the "enabled tools" set; a custom tool outside it is never gated.
+    The set is replace-on-write, so merge the kit tool keys into whatever is there
+    (which includes the built-in defaults when the setting was never saved) before
+    writing it back."""
+    url, token = require_api(args)
+    manifest = load_manifest()
+    keys = list(manifest.get("custom_tools", []))
+    code, body = api_request(url, token, "GET", "/api/intercept/tool-config")
+    if not ok_status(code):
+        raise SystemExit("failed to read intercept tool-config: HTTP %s %s" % (code, body))
+    current = body.get("enabled_tools", []) if isinstance(body, dict) else []
+    merged = sorted(set(current) | set(keys))
+    added = sorted(set(keys) - set(current))
+    if args.dry_run:
+        info("would add %d custom tool(s) to the intercept enabled set" % len(added))
+        return {"added": added, "enabled": merged, "changed": bool(added)}
+    if not added:
+        return {"added": [], "enabled": merged, "changed": False}
+    code, resp = api_request(url, token, "PUT", "/api/intercept/tool-config", {"enabled_tools": merged})
+    if not ok_status(code):
+        raise SystemExit("failed to update intercept tool-config: HTTP %s %s" % (code, resp))
+    return {"added": added, "enabled": merged, "changed": True}
 
 
 def audit_artex(artex):
@@ -562,33 +697,57 @@ def audit_artex(artex):
     env = parse_env_text(read_text(env_path)) if env_path.is_file() else {}
     if not env_path.is_file():
         findings.append(("warn", ".env not found"))
-    checks = [
-        ("ARTEX_SANDBOX", lambda v: v == "required", "ARTEX_SANDBOX should be required"),
-        ("ARTEX_UNTRUSTED_BOUNDARY", lambda v: v.lower() not in ("0", "false", "off", "no"), "ARTEX_UNTRUSTED_BOUNDARY should stay enabled"),
-        ("ARTEX_NOISE_PROFILE", lambda v: v.lower() in ("quiet", "balanced", "aggressive"), "ARTEX_NOISE_PROFILE should be quiet or balanced"),
-        ("ARTEX_TARGET_USER_AGENT", lambda v: bool(v), "ARTEX_TARGET_USER_AGENT should be set for consistent client identity"),
-        ("ARTEX_UPDATE_CHECK", lambda v: v in ("0", "false", "off", "no"), "ARTEX_UPDATE_CHECK should be 0 to avoid outbound update-check traffic"),
-        ("ARTEX_SHARED_BROWSER", lambda v: v.lower() not in ("true", "1", "yes"), "ARTEX_SHARED_BROWSER is enabled (live browser integration)"),
-        ("ARTEX_LANDLOCK", lambda v: v.lower() in ("enforce", "required"), "ARTEX_LANDLOCK should be enforce or required"),
-        ("ARTEX_SANDBOX_INTERACTIVE_SHELL", lambda v: v.lower() in ("", "0", "false", "off", "no"), "ARTEX_SANDBOX_INTERACTIVE_SHELL should stay off for OPSEC"),
-        ("ARTEX_WORKER_EXTRA_BINDS", lambda v: not v, "ARTEX_WORKER_EXTRA_BINDS is non-empty (review extra bind mounts)"),
-    ]
-    for key, pred, msg in checks:
-        val = env.get(key, "")
-        if not pred(val):
-            findings.append(("warn", "%s: %s" % (key, msg)))
-    cfg = artex / "config.json"
-    if cfg.is_file():
-        text = read_text(cfg)
-        if "task_user_agents" in text or "assessment_identification" in text:
-            findings.append(("warn", "config.json configures task_user_agents/assessment labels (ARTEX-Assessment fingerprint on the wire)"))
-    for p in iter_text_files(artex / "skills"):
+    platform = detect_platform(artex)
+    if platform == "ultra":
+        findings.extend(audit_ultra_env(env))
+    else:
+        checks = [
+            ("ARTEX_SANDBOX", lambda v: v == "required", "ARTEX_SANDBOX should be required"),
+            ("ARTEX_UNTRUSTED_BOUNDARY", lambda v: v.lower() not in ("0", "false", "off", "no"), "ARTEX_UNTRUSTED_BOUNDARY should stay enabled"),
+            ("ARTEX_NOISE_PROFILE", lambda v: v.lower() in ("quiet", "balanced", "aggressive"), "ARTEX_NOISE_PROFILE should be quiet or balanced"),
+            ("ARTEX_TARGET_USER_AGENT", lambda v: bool(v), "ARTEX_TARGET_USER_AGENT should be set for consistent client identity"),
+            ("ARTEX_UPDATE_CHECK", lambda v: v in ("0", "false", "off", "no"), "ARTEX_UPDATE_CHECK should be 0 to avoid outbound update-check traffic"),
+            ("ARTEX_SHARED_BROWSER", lambda v: v.lower() not in ("true", "1", "yes"), "ARTEX_SHARED_BROWSER is enabled (live browser integration)"),
+            ("ARTEX_LANDLOCK", lambda v: v.lower() in ("enforce", "required"), "ARTEX_LANDLOCK should be enforce or required"),
+            ("ARTEX_SANDBOX_INTERACTIVE_SHELL", lambda v: v.lower() in ("", "0", "false", "off", "no"), "ARTEX_SANDBOX_INTERACTIVE_SHELL should stay off for OPSEC"),
+            ("ARTEX_WORKER_EXTRA_BINDS", lambda v: not v, "ARTEX_WORKER_EXTRA_BINDS is non-empty (review extra bind mounts)"),
+        ]
+        for key, pred, msg in checks:
+            val = env.get(key, "")
+            if not pred(val):
+                findings.append(("warn", "%s: %s" % (key, msg)))
+        cfg = artex / "config.json"
+        if cfg.is_file():
+            text = read_text(cfg)
+            if "task_user_agents" in text or "assessment_identification" in text:
+                findings.append(("warn", "config.json configures task_user_agents/assessment labels (ARTEX-Assessment fingerprint on the wire)"))
+    for p in iter_text_files(resolve_skill_dir(artex)):
         text = read_text(p)
         for term in FORBIDDEN_TERMS:
             if re.search(term, text):
                 findings.append(("error", "forbidden term %r in %s" % (term, p)))
     state = load_state(artex)
     return findings, state, env
+
+
+def audit_ultra_env(env):
+    """Ultra reads none of the legacy ARTEX_* hardening keys; its only isolation
+    knob is ARTEX_TOOL_SANDBOX. Check that instead, and flag legacy keys as inert so
+    nobody trusts a posture that is not in force."""
+    findings = []
+    sandbox = env.get("ARTEX_TOOL_SANDBOX", "").strip().lower()
+    if sandbox == "":
+        findings.append(("warn", "ARTEX_TOOL_SANDBOX unset: Ultra defaults to 'host' — custom tools and stdio MCPs run on the panel host without bubblewrap"))
+    elif sandbox == "host":
+        findings.append(("warn", "ARTEX_TOOL_SANDBOX=host: tool execution is not sandboxed (set 'sandbox' to isolate, but note stdio MCPs are then disabled)"))
+    elif sandbox == "sandbox":
+        findings.append(("warn", "ARTEX_TOOL_SANDBOX=sandbox: stdio MCP presets will be refused on this platform (use http/sse transports)"))
+    else:
+        findings.append(("warn", "ARTEX_TOOL_SANDBOX=%s is not a recognised value (expected host or sandbox)" % sandbox))
+    inert = sorted(k for k in env if k.startswith("ARTEX_") and k in LEGACY_ULTRA_INERT_KEYS)
+    if inert:
+        findings.append(("warn", "legacy keys set but ignored by Ultra (no effect): %s" % ", ".join(inert)))
+    return findings
 
 
 def cmd_validate(args):
@@ -615,10 +774,13 @@ def cmd_doctor(args):
         fail("ARTEX checkout not found (pass --artex-dir or set ARTEX_DIR)")
         return 1
     ok("ARTEX directory: %s" % artex)
-    if (artex / "skills").is_dir():
-        ok("skills directory present: %s" % (artex / "skills"))
+    platform = detect_platform(artex)
+    ok("platform: %s" % platform)
+    skill_dir = resolve_skill_dir(artex)
+    if skill_dir.is_dir():
+        ok("skills directory present: %s" % skill_dir)
     else:
-        fail("skills directory missing")
+        fail("skills directory missing: %s" % skill_dir)
         rc = 1
     env_path = artex / ".env"
     if env_path.is_file():
@@ -628,7 +790,7 @@ def cmd_doctor(args):
     url = args.api_url or os.environ.get("ARTEX_URL") or "http://127.0.0.1:8787"
     try:
         code, body = api_request(url, None, "GET", "/api/health", timeout=5)
-        if code == 200:
+        if ok_status(code):
             ok("ARTEX API reachable at %s" % url)
         else:
             warn("ARTEX API health returned HTTP %s" % code)
@@ -639,11 +801,14 @@ def cmd_doctor(args):
         token = read_text(args.token_file).strip()
     if token:
         try:
-            code, body = api_request(url, token, "GET", "/api/me", timeout=5)
-            if code == 200:
-                ok("API token accepted")
+            who = whoami(url, token)
+            if who is None:
+                warn("API token check failed (neither /api/auth/me nor /api/me accepted it)")
             else:
-                warn("API token check returned HTTP %s" % code)
+                username, role = who
+                ok("API token accepted (user=%s role=%s)" % (username, role))
+                if role and role not in SECURITY_WRITE_ROLES:
+                    warn("role %r cannot write intercept rules or tool-config; use %s for sync-rules" % (role, "/".join(SECURITY_WRITE_ROLES)))
         except Exception as ex:
             warn("API token check failed: %s" % ex)
     findings, state, env = audit_artex(artex)
@@ -670,7 +835,8 @@ def cmd_status(args):
     print("ARTEX dir: %s" % artex)
     state = load_state(artex)
     installed = state.get("installed_skills", [])
-    present = [s for s in installed if (artex / "skills" / s / "SKILL.md").is_file()]
+    skill_dir = resolve_skill_dir(artex)
+    present = [s for s in installed if (skill_dir / s / "SKILL.md").is_file()]
     print("installed skills: %d/%d present" % (len(present), len(manifest.get("skills", []))))
     print("env profile: %s" % state.get("env_profile", "(none)"))
     print("state file: %s" % (artex / STATE_NAME))
@@ -692,11 +858,22 @@ def cmd_audit(args):
     return 1 if any(level == "error" for level, _ in findings) else 0
 
 
+def resolve_profile(artex, profile):
+    """On an Ultra fork the legacy profiles set keys Ultra never reads. Substitute
+    the 'ultra' profile and tell the user, so apply-env/install never silently
+    write a no-op hardening block."""
+    if detect_platform(artex) == "ultra" and profile in LEGACY_PROFILES:
+        warn("Ultra detected: profile %r sets keys Ultra ignores; using the 'ultra' profile instead" % profile)
+        return "ultra"
+    return profile
+
+
 def cmd_apply_env(args):
     artex = find_artex(args.artex_dir)
     if not artex:
         fail("ARTEX checkout not found (pass --artex-dir or set ARTEX_DIR)")
         return 1
+    args.profile = resolve_profile(artex, args.profile)
     res = apply_env_profile(artex, args.profile, force=args.force, dry_run=args.dry_run)
     if args.dry_run:
         info("dry-run: would apply %d key(s), skip %d, changed=%s" % (len(res["applied"]), len(res["skipped"]), res["changed"]))
@@ -712,11 +889,15 @@ def cmd_apply_env(args):
 
 
 def strip_fingerprints(artex, dry_run=False):
-    res = apply_env_profile(artex, "opsec", force=True, dry_run=dry_run)
+    # On Ultra there are no assessment-label fingerprints to strip (config.json has
+    # only database/skill_dir/language) and "opsec" would write inert keys, so apply
+    # the ultra profile and skip the config rewrite.
+    profile = "ultra" if detect_platform(artex) == "ultra" else "opsec"
+    res = apply_env_profile(artex, profile, force=True, dry_run=dry_run)
     removed = []
     cfg_path = pathlib.Path(artex) / "config.json"
     cfg_changed = False
-    if cfg_path.is_file():
+    if profile != "ultra" and cfg_path.is_file():
         try:
             doc = json.loads(read_text(cfg_path))
             if isinstance(doc, dict):
@@ -740,13 +921,14 @@ def cmd_strip_fingerprints(args):
     if not artex:
         fail("ARTEX checkout not found (pass --artex-dir or set ARTEX_DIR)")
         return 1
+    profile = "ultra" if detect_platform(artex) == "ultra" else "opsec"
     res = strip_fingerprints(artex, dry_run=args.dry_run)
     if args.dry_run:
-        info("dry-run: would apply opsec profile (%d keys changed) and remove config keys: %s" % (len(res["env"]["applied"]), ", ".join(res["config_removed"]) or "none"))
+        info("dry-run: would apply %s profile (%d keys changed) and remove config keys: %s" % (profile, len(res["env"]["applied"]), ", ".join(res["config_removed"]) or "none"))
         return 0
-    ok("fingerprint strip complete: opsec profile applied (%d keys), config keys removed: %s" % (len(res["env"]["applied"]), ", ".join(res["config_removed"]) or "none"))
+    ok("fingerprint strip complete: %s profile applied (%d keys), config keys removed: %s" % (profile, len(res["env"]["applied"]), ", ".join(res["config_removed"]) or "none"))
     state = load_state(artex)
-    state["env_profile"] = "opsec"
+    state["env_profile"] = profile
     save_state(artex, state)
     findings, _, _ = audit_artex(artex)
     for level, msg in findings:
@@ -770,8 +952,11 @@ def cmd_install(args):
         fail("ARTEX checkout not found; pass --artex-dir /path/to/ARTEX or set ARTEX_DIR")
         return 1
     ok("target ARTEX: %s" % artex)
+    platform = detect_platform(artex)
+    ok("platform: %s" % platform)
     state = load_state(artex)
     if not args.no_env:
+        args.profile = resolve_profile(artex, args.profile)
         res = apply_env_profile(artex, args.profile, force=args.force_env, dry_run=args.dry_run)
         info("env profile %s: %d set, %d kept (changed=%s)" % (args.profile, len(res["applied"]), len(res["skipped"]), res["changed"]))
         if not args.dry_run:
@@ -791,6 +976,12 @@ def cmd_install(args):
             warn("API token not provided: skipping custom tools, MCP presets, intercept rules and skill visibility (run again with --token or set ARTEX_TOKEN)")
     else:
         args.artex_dir = str(artex)
+        who = whoami(url, token)
+        if who is not None:
+            username, role = who
+            info("API identity: user=%s role=%s" % (username, role))
+            if role and role not in SECURITY_WRITE_ROLES and not (args.no_rules and args.no_tool_config):
+                warn("role %r cannot write intercept rules or tool-config (need %s); those steps will 403" % (role, "/".join(SECURITY_WRITE_ROLES)))
         if not args.no_tools:
             res = sync_tools(args)
             info("custom tools: %d created, %d updated, %d failed" % (len(res["created"]), len(res["updated"]), len(res["failed"])))
@@ -806,6 +997,9 @@ def cmd_install(args):
             info("intercept rules: %d created, %d updated, %d failed" % (len(res["created"]), len(res["updated"]), len(res["failed"])))
             for f in res["failed"]:
                 warn(f)
+        if not args.no_tool_config:
+            res = sync_tool_config(args)
+            info("intercept tool-config: %d custom tool(s) added to the enabled set (changed=%s)" % (len(res["added"]), res["changed"]))
         if not args.no_visibility:
             res = sync_visibility(args)
             for agent, status in res.items():
@@ -843,14 +1037,15 @@ def cmd_uninstall(args):
         manifest = load_manifest()
         for name in manifest.get("custom_tools", []):
             code, body = api_request(url, token, "DELETE", "/api/tools/custom/" + name)
-            if code == 200:
+            if ok_status(code):
                 info("deleted custom tool " + name)
     if args.rules:
         url, token = require_api(args)
+        prefix = rule_prefix()
         code, body = api_request(url, token, "GET", "/api/intercept/rules")
-        if code == 200:
+        if ok_status(code):
             for r in body.get("rules", []):
-                if isinstance(r, dict) and str(r.get("name", "")).startswith("[Adam] "):
+                if isinstance(r, dict) and str(r.get("name", "")).startswith(prefix):
                     api_request(url, token, "DELETE", "/api/intercept/rules/%s" % r.get("id"))
                     info("deleted rule " + str(r.get("name")))
     state_path = artex / STATE_NAME
@@ -898,10 +1093,11 @@ def build_parser():
     ins.add_argument("--no-tools", action="store_true")
     ins.add_argument("--no-mcp", action="store_true")
     ins.add_argument("--no-rules", action="store_true")
+    ins.add_argument("--no-tool-config", action="store_true", help="do not add custom tools to the intercept enabled set")
     ins.add_argument("--no-visibility", action="store_true")
     ins.add_argument("--agents", default=None, help="comma-separated agent keys for skill visibility")
 
-    for name in ("sync-tools", "sync-mcp", "sync-rules"):
+    for name in ("sync-tools", "sync-mcp", "sync-rules", "sync-tool-config"):
         sp = sub.add_parser(name)
         add_common(sp, suppress=True)
         if name == "sync-mcp":
@@ -955,6 +1151,10 @@ def main(argv=None):
         res = sync_rules(args)
         print(json.dumps(res, indent=2))
         return 1 if res.get("failed") else 0
+    if cmd == "sync-tool-config":
+        res = sync_tool_config(args)
+        print(json.dumps(res, indent=2))
+        return 0
     if cmd == "sync-visibility":
         res = sync_visibility(args)
         print(json.dumps(res, indent=2))

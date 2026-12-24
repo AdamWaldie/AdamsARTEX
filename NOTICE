@@ -1,0 +1,41 @@
+AdamsARTEX — ARTEX-Ultra fork with the arsenal built in
+=======================================================
+
+This repository is a FORK of ARTEX-Ultra with the AdamsARTEX "arsenal" assets
+folded in so they ship built-in (seeded at startup), rather than pushed into a
+separate ARTEX install by an external tool.
+
+Licensing
+---------
+* The combined work distributed in this repository is licensed under the
+  GNU Affero General Public License, version 3 or later (AGPL-3.0-or-later).
+  See the LICENSE file for the full text.
+
+* ARTEX-Ultra (vendored here; Go module path github.com/Autumn-27/artex,
+  upstream https://github.com/markmini1234/ARTEX-Ultra) is Copyright (c) its
+  respective authors and is licensed under AGPL-3.0. Vendoring its source into
+  this repository is what makes the combined work AGPL-3.0.
+
+* The AdamsARTEX arsenal assets authored for this kit — the offensive skills,
+  custom tool definitions, MCP presets and intercept rules — are MIT-licensed in
+  origin (Copyright (c) AdamsARTEX). As distributed within this combined,
+  AGPL-licensed work they are covered by AGPL-3.0; the same assets may still be
+  applied to a separate, unmodified ARTEX checkout under their MIT origin via the
+  optional installer (scripts/artex_kit.py).
+
+* Additional third-party attributions (knowledge bases, prompt libraries and
+  other adapted content) are recorded in THIRD_PARTY_NOTICES.md.
+
+AGPL section 13 (network use)
+-----------------------------
+If you MODIFY this combined work and make it available to others over a network
+(for example, running a modified instance that colleagues or customers use),
+AGPL-3.0 section 13 requires you to offer those users the corresponding source of
+your modified version. Running an UNMODIFIED copy for yourself locally does not
+trigger this obligation. Seek your own legal review before hosting.
+
+Authorized use only
+-------------------
+This software performs offensive security actions. Use it only against systems
+you own or are explicitly authorized, in writing, to test, and only within the
+scope and applicable law of that authorization.

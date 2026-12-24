@@ -1,100 +1,226 @@
-# AdamsARTEX kit on ARTEX-Ultra: compatibility assessment and integration plan
+# AdamsARTEX kit on ARTEX-Ultra: full compatibility audit and integration roadmap
 
-Assessed 2026-12-22. Analysis only: no change was made to ARTEX-Ultra.
+Audited 2026-12-22. Analysis only: ARTEX-Ultra was not modified. For authorized, in-scope engagements only.
 
-- **Ultra:** `markmini1234/ARTEX-Ultra` @ `e71b3b3` (2026-12-14). Module `github.com/Autumn-27/artex`, AGPL-3.0.
-- **Kit:** this repository, v1.2.0 (`manifest.json`), built against `BaaRai/ARTEX` v0.7.2.
-- **Skill runtime:** `Autumn-27/norma` v0.4.4, the version Ultra pins at `go.mod:6`.
+> **Scope of this document:** it audits the **external-overlay** path — the installer
+> (`scripts/artex_kit.py`) applying the arsenal to a *separate, stock* ARTEX over the HTTP API.
+> This repository is now a **fork** that vendors ARTEX-Ultra and seeds the arsenal built-in;
+> several gaps below (notably §4 and §5) are **closed natively in the fork**. For the fork
+> itself, see [`FORK.md`](FORK.md). Inline "corrected" notes mark where the fork changes a
+> finding.
 
-Paths below are Ultra source unless prefixed `kit:` or `norma:`. Line numbers are for the commit above.
+- **Ultra (platform):** `markmini1234/ARTEX-Ultra` @ `e71b3b3` (2026-12-14). Module `github.com/Autumn-27/artex`. AGPL-3.0.
+- **Kit (this repo):** v1.2.0 (`manifest.json`). Built against `BaaRai/ARTEX` v0.7.2. MIT.
+- **Skill runtime:** `Autumn-27/norma` v0.4.4 (Ultra `go.mod:6`).
 
-## Bottom line
+Paths are Ultra source unless prefixed `kit:`, `norma:` or `up:` (upstream). Line numbers are for the commit above.
 
-Ultra exposes the same HTTP surface the installer talks to, so most of the kit **installs**. But Ultra is not a v0.7.2 descendant. It forked from upstream around v0.4.0 (2026-08-07) and has diverged by about 800 commits. Two of the kit's assumptions break silently:
+Goal of this pass: everything either works, or has a named adapter, *and* each piece earns its place on Ultra. Items with no worth on Ultra are marked **Drop** rather than shimmed.
 
-1. **None of the kit's `ARTEX_*` env keys exist in Ultra.** `apply-env`, `strip-fingerprints` and `audit` write and check keys that Ultra never reads. The kit reports a hardened posture that is not in effect.
-2. **Ultra runs tools on the host by default.** Its sandbox is opt-in through a different key (`ARTEX_TOOL_SANDBOX=sandbox`). Turning it on disables stdio MCPs, and 10 of the kit's 12 presets are stdio.
+---
 
-Everything else works as-is or with small installer changes.
+## 1. Executive summary
 
-## Compatibility matrix
+The installer's API surface matches Ultra, so skills, custom tools, MCP presets, intercept rules and visibility all **transmit** correctly. But four things stop it from working flawlessly as-is, in order of impact:
 
-| # | Integration point | Verdict | Evidence in Ultra |
-|---|---|---|---|
-| 1 | `POST /api/tools/custom`, 409 → `PUT /api/tools/custom/{key}` | **Compatible** | Routes `server/server.go:971-974`. Request body `key, description, schema, agents, enabled, kind, exec, deferred` at `server/customtool.go:34-43` matches kit tool JSON field-for-field. Duplicate key returns 409, success 200 (`server/customtool.go:60-95`), as `kit:scripts/artex_kit.py:446-457` expects. `script` kind is Python only (`server/customtool.go:26-29`). |
-| 2 | `GET`/`POST /api/mcp` (list `{"servers":[…]}`, upsert by `id`) | **Compatible** | Routes `server/server.go:978-982`. List shape `server/server_mgmt.go:914-928`. Upsert on `id==0` vs existing, 200 `{"id"}` at `server/server_mgmt.go:930-960`. Decoding is lenient (`server/server_mgmt.go:148`), so the kit's extra `timeout_seconds` is **silently dropped**: `db/config.go:809-820` has no such field. |
-| 3 | `GET`/`POST`/`PUT`/`DELETE /api/intercept/rules[/{id}]` | **Compatible schema; needs a higher role** | Routes `server/server.go:1021-1025`. List shape `{"rules":[…]}` at `server/intercept.go:129-143`. Request fields at `server/intercept.go:498-511` are a superset of the kit's (adds optional `expires_at`). Writes need `permSecurityWrite` (`server/rbac.go:99-103`), which role `operator` lacks (`server/rbac.go:65-66`). An "operator JWT" gets **403** on every rule write. Use `security_operator` or above (`server/rbac.go:57-62`). |
-| 4 | `GET`/`PUT /api/agents/{key}/visibility` (`{"mcp":[ids],"skill":[names]}`) | **Compatible** | Routes `server/server.go:966-967`. GET returns `{"mcp","skill"}` (`server/server_mgmt.go:771-782`). PUT replaces both MCP and skill sets, 200 `{"ok":true}` (`server/server_mgmt.go:784-806`, `db/config.go:984-1000`). The kit's read-merge-write keeps existing MCP IDs, which is correct because PUT is a full replace. |
-| 5 | Auth: Bearer JWT, HS256 | **Compatible** | Bearer header, then `artex_token` cookie, then `?token=` (`server/auth.go:512-520`). Every route except `/api/auth/*` and `/api/health` requires it (`server/auth.go:524-543`). 7-day HS256 tokens (`server/auth.go:120-125`), keyed by HMAC(`jwt.key`, password hash), so **a password change revokes the installer's token** (`server/auth.go:161-175`). |
-| 6 | `doctor` probes `/api/health` and `/api/me` | **Needs shim** | `/api/health` exists (`server/server.go:771`). **`/api/me` does not**; Ultra has `/api/auth/me` (`server/server.go:768`, `server/auth.go:547-555`). `doctor` will always warn the token failed. |
-| 7 | Checkout detection (`cmd/artex/main.go`, `skills/`, `go.mod`) | **Compatible** | All present. Skills root resolves `ARTEX_SKILL_DIR` → `config.json:skill_dir` → `BaseDir()/skills` (`config/config.go:177-190`). The kit only copies to `<checkout>/skills`: on Ultra a custom `skill_dir` or `ARTEX_SKILL_DIR` sends skills to the wrong place. Docker images bake `skills/` into `/app/skills` at build time (`Dockerfile:40`), so a rebuild or bind mount is needed. |
-| 8 | Skill format (agentskills.io `SKILL.md` + `references/`, `${SKILL_DIR}`, `mcps:`) | **Compatible** | Loader reads `<dir>/<name>/SKILL.md` with a real YAML parser (`norma:skill/skill.go:207-243`). Recognised keys: `name, description, license, compatibility, whenToUse, mcps|mcp` (`norma:skill/skill.go:245-256`). `${SKILL_DIR}` expanded at `norma:skill/skill.go:133`. `mcps:` gating at `server/assembly.go:55`. All 29 kit skills use only `name`/`description` plus a few optional keys, so they **load unmodified**. Unknown keys (`allowed-tools`, `metadata`) are ignored, not errors. |
-| 9 | Skills that reference platform built-ins | **Needs shim (content)** | Ultra ships only `api-recon`, `playwright-cli`, `scopesentry` (`skills/`). v0.7.2 also shipped `codeaudit`, `third-party-code-review` and 10 more. `kit:skills/code-audit-playbooks/SKILL.md:8` and `kit:skills/end-to-end-pentest/SKILL.md:39` point agents at skills that do not exist on Ultra. |
-| 10 | `mcps:` gating of C2/redirector MCPs | **Not used by kit** | No kit skill declares `mcps:`, so `c2-operations` / `redirector-operations` do not gate the `c2-adapters` / `redirector*` MCPs. Their tools are visible to any agent the MCP is visible to. |
-| 11 | Agent keys `worker, pentest, mainagent, retester` (+ `auto` in tool `agents`) | **Compatible** | Seeded built-ins: `planner, mainagent, worker, auto, pentest` (`db/db.go:227-245`). `retester` is seeded separately (`db/finding_retests.go:13`, `server/server.go:328`). Default skill visibility seeding only covers `api-recon` (`db/db.go:355`), so kit skills are invisible until `sync-visibility` runs. |
-| 12 | Env profile keys (`ARTEX_SANDBOX`, `ARTEX_LANDLOCK`, `ARTEX_UNTRUSTED_BOUNDARY`, `ARTEX_NOISE_PROFILE`, `ARTEX_TARGET_USER_AGENT`, `ARTEX_UPDATE_CHECK`, `ARTEX_SHARED_BROWSER`, `ARTEX_DNSLOG_POLL_INTERVAL`, `ARTEX_ANTIPOLL_REPEAT`, `ARTEX_FAILLOOP_REPEAT`, `ARTEX_SANDBOX_INTERACTIVE_SHELL`, `ARTEX_WORKER_EXTRA_BINDS`) | **Incompatible (all no-ops)** | Not referenced anywhere in Ultra (repo-wide grep; each appears in 4-38 upstream files). The env keys Ultra does read: `ARTEX_CONFIG, ARTEX_LANG, ARTEX_LLM_BASE_URL, ARTEX_LLM_MODEL, ARTEX_LLM_PROXY, ARTEX_LLM_STREAM, ARTEX_PG_DSN, ARTEX_REVIEW_LIVE_CONFIG, ARTEX_SKILL_DIR, ARTEX_BTW_MAX_OUTPUT_TOKENS`, plus `ARTEX_TOOL_SANDBOX` (`security/sandbox/sandbox.go:22`). |
-| 13 | Sandbox posture | **Incompatible semantics** | `ARTEX_TOOL_SANDBOX` defaults to `host`. Only the literal `sandbox` enables bubblewrap isolation (`security/sandbox/sandbox.go:22-34`). No Landlock and no runner containers. Kit custom tools (nmap, sqlmap, nuclei…) therefore run **on the panel host** unless this is set. |
-| 14 | `config.json` fields the kit strips (`task_user_agents`, `assessment_identification`) | **N/A on Ultra** | Ultra `config.json` has only `database, skill_dir, language` (`config/config.go:30-37`). `strip-fingerprints` config step is a harmless no-op. Its env step is a no-op too (row 12). |
-| 15 | MCP transports `stdio` / `http` / `sse` | **Compatible (host mode only for stdio)** | `server/mcpdiscover.go:41-66`. **stdio is refused when `ARTEX_TOOL_SANDBOX=sandbox`** (`server/mcpdiscover.go:47-49`). For http/sse the row's `env` map is sent as HTTP headers (`mcphttp/client.go:7-8`, `server/mcpdiscover.go:56,61`), so the redirector presets' `Authorization` / `X-Redirector-Target` entries work as intended. |
-| 16 | MCP runner profiles (`kit:mcps/mcp-profiles.example.json`, task-scoped stdio containers) | **Incompatible** | No runner-profile concept in Ultra (no match for `runner profile` in Go source). `kit:docs/MCP.md:3,22` describes v0.7.2 behaviour that does not exist on Ultra. |
-| 17 | Intercept matching semantics | **Compatible** | Rules evaluated `priority DESC, id` (`db/intercept.go:59`). **First enabled match wins** (`intercept/intercept.go:524-566`). `match_type` is `string` (substring) or `regex` (RE2) only, with no argv mode (`server/intercept.go:522-526`, `intercept/intercept.go:568-583`). Timeout fields are carried into the decision. |
-| 18 | Priority bands | **Compatible** | Ultra built-ins: destructive / DELETE denies at **80**, destructive system commands at **100**, exfil-pipe deny at 80 but **disabled** (`db/db.go:515-640`). Kit rules at 70-72 sit below every built-in deny, as intended. A built-in deny always beats a kit `ask`. |
-| 19 | `[arsenal] Access to server keys or DSN` deny rule | **Needs shim (content)** | It matches `/app/keys/`, `/proc/*/environ`, `ARTEX_PG_DSN`, `ARTEX_SECRET_KEY`. Ultra's real secrets are `jwt.key` in the base dir (`server/auth.go:26,73-80`), `secret.key` in the secretbox dir (`security/secretbox/secretbox.go:23,44`), and the DSN in `config.json` (`config/config.go:19-27`). `ARTEX_SECRET_KEY` and `/app/keys` do not exist on Ultra, so the rule misses the files that matter. |
+1. **The custom tools are invisible to Ultra's own safety and recording layers.** Ultra's intercept rules, risk/honeypot assessor and traffic recorder are wired to a fixed tool set — `Bash, WebFetch, web_search, shell_open, shell_send, Write, Edit, MultiEdit` (`intercept/intercept.go:165-169`). A kit tool like `nmap_scan` or `sqlmap_test` is a *separate* CoreTool, so it bypasses every arsenal intercept rule, the egress allowlist and the recording proxy (§4, §5). This is the single biggest "works but worthless / unsafe" gap.
+2. **The env/hardening profiles are dead keys on Ultra** (§6). None of the kit's `ARTEX_*` keys are read. `audit`/`strip-fingerprints` report a posture that is not in force.
+3. **Several tool binaries aren't in Ultra's image** (§3): `ffuf, httpx, nuclei, sqlmap, subfinder` are missing, and `/opt/wordlists` is absent. Those tools error at call time.
+4. **The installer talks to three endpoints/semantics that differ** (§7): wrong role for rule writes (403), `/api/me` vs `/api/auth/me`, and a dropped `timeout_seconds`.
 
-## Integration plan (least risky first)
+None of these needs a fork of Ultra. §9 is a sequenced plan that makes the two work together cleanly, mostly through kit-side installer changes plus a small optional Ultra patch to close the recording gap.
 
-**0. Preconditions (no code)**
-- Decide the sandbox posture first. It drives step 4. `ARTEX_TOOL_SANDBOX=sandbox` breaks stdio MCPs. `host` (the default) runs every kit tool on the panel host.
-- Create a dedicated `security_operator` account for the installer and use its JWT. Expect to re-issue the token after any password change (row 5).
-- Run the installer with `--dry-run` first.
+---
 
-**1. Skills: installs as-is.** `install --no-env --no-tools --no-mcp --no-rules --no-visibility`. Confirm skills land in Ultra's actual skill root (row 7), then restart. On Docker, mount or rebuild `/app/skills`.
+## 2. How Ultra actually runs the kit's pieces
 
-**2. Skill visibility: installs as-is.** `sync-visibility --agents worker,pentest,mainagent,retester` (add `auto` if wanted). Read-merge-write preserves existing MCP and skill bindings (row 4).
+| Kit piece | Lands as | Executed / consumed by |
+|---|---|---|
+| Skill `SKILL.md` + `references/` | files under skill root | `norma:skill/skill.go` loader; per-agent visibility in DB (`db/config.go:947-1000`) |
+| Custom tool (`script`, Python) | `tools` row, `kind=script` | own temp `.py`, params on stdin + `TOOL_*` env, via `sandbox.Run` (`server/customtool.go:375-439`) |
+| Custom tool (`command`) | `tools` row | rendered template through the shared Bash lower-half, inherits proxy env (`server/customtool.go:346-371`) |
+| MCP preset | `mcp_servers` row | `connectMCP` by transport (`server/mcpdiscover.go:41-66`) |
+| Intercept rule | `intercept_rules` row | `Interceptor.Match`, first-match by priority DESC (`intercept/intercept.go:524-566`) |
+| Skill visibility | `agent_skill_visibility` rows | `wireAgentAugment` at agent build (`server/assembly.go:37-53`) |
+| `.env` / `config.json` keys | files in checkout | **mostly nothing** — see §6 |
 
-**3. Custom tools: installs as-is, with a host caveat.** `sync-tools`. The schema matches (row 1). The binaries the scripts shell out to must exist where Ultra runs tools: on the host, or inside bubblewrap in sandbox mode.
+Key fact that drives §4: a kit **script tool runs its own Python under `sandbox.Run`**, not through Bash, so proxy env and the guard's Bash-centric egress checks do not apply to it.
 
-**4. MCP presets: install, then curate.**
-- `sync-mcp` creates all 12 disabled.
-- http/sse presets (`burp-mcp`, `redirector`, `redirector-relay`) work in either mode once their `REPLACE_ME` tokens are set.
-- stdio presets only work in host mode, and run directly on the panel host with no runner container.
-- `timeout_seconds` is ignored.
+---
 
-**5. Intercept rules: installs with the right role.** `sync-rules` with the `security_operator` token from step 0. Then apply the content shim to the keys/DSN rule (row 19). Do it as a local edit to `rules/arsenal-intercept-rules.json`, or add a separate Ultra rule.
+## 3. Tool runtime & binaries (host-mode reality)
 
-**6. Installer changes (kit code, not yet made):**
-- a. Detect the platform flavour, for example norma version in `go.mod` or presence of `security/sandbox/`. On Ultra, skip or replace `apply-env`, the env half of `strip-fingerprints`, and `audit`. They currently report a posture that does not exist.
-- b. Add an Ultra env profile: `ARTEX_TOOL_SANDBOX=sandbox|host`, `ARTEX_LANG`. Add an Ultra audit that checks `ARTEX_TOOL_SANDBOX` and warns when stdio MCPs are enabled in sandbox mode.
-- c. `doctor`: probe `/api/auth/me` and fall back to `/api/me`. Check the returned `role` has security-write before attempting `sync-rules`.
-- d. Resolve the skills root the way Ultra does: `ARTEX_SKILL_DIR` → `config.json:skill_dir` → `<checkout>/skills`.
-- e. Treat any 2xx as success, not just 200. Ultra returns 200 today, but this hardens against drift.
-- f. Add `mcps:` frontmatter to `c2-operations` (`mcps: c2-adapters`) and `redirector-operations` (`mcps: redirector, redirector-relay`), so those MCPs are skill-gated (row 10).
-- g. Make skill text conditional on built-ins that Ultra lacks (row 9).
+Ultra default is `ARTEX_TOOL_SANDBOX=host` (`security/sandbox/sandbox.go:22-34`, `docker-compose.yml:44`). In host mode script tools run as the panel's OS user; in `sandbox` mode they run under bubblewrap, **but then every stdio MCP is refused** (`server/mcpdiscover.go:47-49`).
 
-**7. Do not port:** runner profiles (row 16) or Landlock / untrusted-boundary settings (row 12). Ultra has no equivalent. Getting them would mean changing Ultra itself, which triggers the AGPL points below.
+Ultra's image is `python:3.12-slim-bookworm` plus (`Dockerfile:17-22`): `ripgrep curl wget vim git jq unzip dnsutils iputils-ping netcat-openbsd inetutils-telnet whois nmap bubblewrap`, Node 20, Playwright/Chromium.
 
-## Risks and gotchas
+| Kit tool needs | In Ultra image? | Action |
+|---|---|---|
+| `nmap` | ✅ | works |
+| `dig` / `nslookup` / `host` (dns_lookup, dns_axfr_check, subdomain_takeover_check, tls_inspect) | ✅ dnsutils + inetutils | works |
+| `whois` | ✅ | works |
+| `python3` + stdlib (hash_identify, jwt_*, payload_encode, secret_scan, wordlist_inventory, decoy_detect, cve_lookup, http/cors/ssti/xss/redirect/graphql/robots/s3/tech probes) | ✅ base image | works (pure-stdlib, verified: no third-party imports) |
+| `ffuf` | ❌ | install in image or **Drop** tool |
+| `httpx` | ❌ | install or Drop |
+| `nuclei` | ❌ | install or Drop |
+| `sqlmap` | ❌ | install or Drop |
+| `subfinder` | ❌ | install or Drop |
+| `/opt/wordlists` (ffuf_fuzz, jwt_crack, wordlist_inventory, + UA lists) | ❌ not present | mount a wordlist volume or the 7 tools degrade/empty |
 
-- **False sense of hardening.** The `opsec` / `stealth` profiles and `audit` succeed on Ultra while enforcing nothing (rows 12-14). This is the most important finding.
-- **Host execution.** With Ultra's default `host` mode, agent shell commands, custom tools and stdio MCPs run as the panel's OS user. The kit's intercept rules are the only kit-side control left, and they are regex filters, not a boundary.
-- **Fork drift.** Ultra's common ancestor with upstream is `ad9f14f` (2026-08-07), first contained in upstream tag v0.4.0. Since then Ultra has 818 commits of its own and upstream has 2,921 more up to v0.7.2 (diff vs fork point: 776 vs 1,858 files). Ultra pins original `norma` v0.4.4; upstream replaces it with `BaaRai/Norma` v0.4.14. Pin a tested Ultra commit and re-run this check on every Ultra update.
-- **API drift.** The routes match today. The installer only fails loudly on 200/409 mismatches, and unknown fields are silently dropped (row 2), so schema changes may not surface.
-- **Role and token.** Rule writes need `security_operator`+, and tokens die on password change. Store the token in a file with restricted permissions (`--token-file`), not on the command line.
-- **Rule priority collisions.** Kit rules are 70-72 and Ultra built-ins 80/100, so there is no overlap. Within the kit, first match wins. The decoy rule was moved from 73 to 71 so it can no longer pre-empt the 72 deny on keys and DSN.
-- **Unverified:** whether Ultra's `selfupdate/` makes outbound update checks and how to turn them off. The kit's `ARTEX_UPDATE_CHECK=0` does nothing on Ultra. Not checked.
-- **Kit licence file.** `LICENSE` is absent from the repository at HEAD (`ae20912`), but `manifest.json` declares MIT. MIT requires the notice to ship with copies, so restore it before distributing the kit.
+**Worth:** the ~22 pure-Python tools add genuine value on Ultra immediately (Ultra ships none of them). The 5 binary tools are worthless until the image is extended; decide per tool whether to bake them in or drop them from the manifest.
 
-## Licensing (MIT kit + AGPL-3.0 Ultra)
+---
 
-This is not legal advice; take anything customer-facing to legal.
+## 4. Safety-layer integration (the important gap)
 
-- **Internal install, unmodified Ultra.** The kit adds skill files and data through Ultra's API. It does not modify Ultra's source, so the kit stays MIT. Running unmodified Ultra creates no source-offer obligation.
-- **Modified Ultra offered over a network (AGPL §13).** If you change Ultra's code (for example rows 12/16) and let users interact with it remotely, you must offer those users the Corresponding Source of your modified version. Colleagues using a shared hosted panel count as users. Kit skills, tools and rules installed as data are best treated as separate works, but keep them clearly separate.
-- **Distributing a bundle** (image or archive with Ultra + kit). Ultra must ship under AGPL-3.0 with source or a source offer, and its licence and notices intact. The kit can ride along under MIT as an aggregate if it is not compiled into Ultra. Include both licence texts.
-- **Copying kit code into Ultra's Go source** makes that combined work AGPL. MIT is compatible, so this is allowed, but the result is AGPL.
+Ultra's guard runs the intercept rules, risk assessor and honeypot match **only for the tools in the enabled set**, default `Bash, WebFetch, web_search, shell_open, shell_send, Write, Edit, MultiEdit` (`intercept/intercept.go:165-169`; gate at `guard/guard.go:322-326` via `IsToolEnabled`). The arsenal rules also match on JSON keys `command|url|text|paste` (`kit:rules/arsenal-intercept-rules.json`), and the risk assessor's call-surface parser reads `command|text|content|new_string` + `url` (`guard/risk.go:294-322`).
 
-## Kit fixes made during this assessment
+Consequences on Ultra:
 
-- `kit:rules/arsenal-intercept-rules.json`: decoy rule priority 73 → 71. It is now inside the documented 70-72 band and below the keys/DSN deny.
-- The three rule messages that pointed at `third-party-code-review` are now self-contained, and name that skill only "where the platform ships it". It is a v0.7.2 built-in, absent on Ultra.
-- `validate` passes. 2 of 28 tests fail (`test_decoy_detect`, `test_sliver_adapter_resource_script`) both with and without these edits, so the failures predate them.
+- A kit **custom tool** (e.g. `sqlmap_test`, params `url/level/risk`) is its own CoreTool, not Bash. It is **not in the enabled set**, so no arsenal intercept rule, no honeypot check and no egress enforcement sees it. The decoy/honeypot "ask" rule you rely on **never fires for `decoy_detect` or any kit tool** — only for Bash/WebFetch calls.
+- Even if added to the enabled set, the arsenal rules match `command|url|text|paste`; kit tools use `url/target/domain/host/token/...`, so **most rules still wouldn't match** the real parameter.
+
+**Worth / fix:** the arsenal intercept rules are worth keeping because agents still have Bash, and that's where remote-code/clone/pipe risks live. To extend their reach to the custom tools, two kit-side steps (no Ultra change):
+1. After `sync-rules`, `PUT /api/intercept/tool-config` (`server/server.go:1042`) to add the kit tool keys to the enabled set.
+2. Broaden the rule regexes to also match the kit params (`target`, `domain`, `host`, `authorization`, …), or add tool-name-targeted rules (`match_target: tool_name`) for the high-risk tools.
+
+~~Closing the **recording/egress** gap for script tools needs a small Ultra patch~~ — **corrected:** no patch is needed. The inherited norma plumbing already routes `script`-tool HTTP egress through the recording/egress proxy via `tc.Env` (see §5). The fork's Phase 5 verified and locked this with a test rather than modifying Ultra.
+
+---
+
+## 5. Egress, proxy & traffic recording
+
+- Bash subprocesses for worker/chat/planner/mainagent get proxy + CA env so their HTTP is recorded and MITM-trusted (`agent/worker.go:195-225, 456`). **`command`-kind kit tools inherit this** (they reuse the Bash lower-half) — good.
+- **`script`-kind kit tools also inherit this** — *correcting the earlier reading in this section.* norma sets `ToolContext.Env` to the worker's `BashEnv` for **every** tool call (`norma harness/tools.go:85-93`), and `BashEnv = proxyEnv(proxyAddr, caCert)` (`agent/worker.go:456`). `runScriptTool` forwards `tc.Env` into `execPython`, and `sandbox.Run` passes it to the Python subprocess (`security/sandbox/run_linux.go:130`). So when traffic capture is on, a `urllib`/`requests` tool routes through the recording MITM and trusts its CA (`SSL_CERT_FILE`/`REQUESTS_CA_BUNDLE`), and when capture is off but a global egress proxy is set, it honours that proxy's allowlist. Verified empirically and locked by `server/script_proxy_test.go` (`TestExecPythonHonorsProxyEnv`). The fork's **Phase 5** confirmed this hook rather than patching it — no Ultra change was needed.
+- **Residual, by design:** raw-socket tools (e.g. `tls_inspect`, and any `socket.create_connection` use) are not HTTP clients, so `HTTP_PROXY` does not apply to them; a raw TLS/TCP probe cannot be captured by an HTTP MITM regardless of platform. Prefer `urllib`/`requests` for anything that should be recorded.
+- In enforce mode the guard refuses `web_search` and non-proxy Bash egress (`nc/ssh/dig/...`) (`guard/guard.go:168-190`), but only for Bash — a script tool shelling out to `dig` via subprocess still isn't seen by the Bash-centric guard (a separate, narrower point from traffic recording).
+
+**Worth:** traffic recording covers the HTTP-client script tools once capture is on. The remaining care points are raw-socket tools (inherently un-MITM-able) and subprocess shell-outs from inside a script tool (not seen by the Bash guard).
+
+---
+
+## 6. Env profiles & config (dead on Ultra)
+
+Repo-wide grep: **none** of `ARTEX_SANDBOX, ARTEX_LANDLOCK, ARTEX_UNTRUSTED_BOUNDARY, ARTEX_NOISE_PROFILE, ARTEX_TARGET_USER_AGENT, ARTEX_UPDATE_CHECK, ARTEX_SHARED_BROWSER, ARTEX_DNSLOG_POLL_INTERVAL, ARTEX_ANTIPOLL_REPEAT, ARTEX_FAILLOOP_REPEAT, ARTEX_SANDBOX_INTERACTIVE_SHELL, ARTEX_WORKER_EXTRA_BINDS` is read by Ultra.
+
+Ultra reads: `ARTEX_CONFIG, ARTEX_LANG, ARTEX_LLM_BASE_URL, ARTEX_LLM_MODEL, ARTEX_LLM_PROXY, ARTEX_LLM_STREAM, ARTEX_PG_DSN, ARTEX_REVIEW_LIVE_CONFIG, ARTEX_SKILL_DIR, ARTEX_BTW_MAX_OUTPUT_TOKENS`, plus `ARTEX_TOOL_SANDBOX` (`security/sandbox/sandbox.go:22`). `config.json` has only `database, skill_dir, language` (`config/config.go:30-37`), so the `task_user_agents`/`assessment_identification` strip targets don't exist either.
+
+**Worth: none as written.** The four profiles and `audit`/`strip-fingerprints` give false assurance on Ultra. Fix = replace the Ultra env model with the one real knob: `ARTEX_TOOL_SANDBOX`. Sandbox hardening (bubblewrap) is controlled by that single value; Landlock/noise/user-agent have no Ultra equivalent (don't fake them).
+
+---
+
+## 7. API & installer contract
+
+| Call | Verdict | Evidence |
+|---|---|---|
+| `POST /api/tools/custom` (+409→`PUT /{key}`) | ✅ | `server/customtool.go:34-95`; fields match kit tool JSON; `script`=Python (`:26-29`). |
+| `GET/POST /api/mcp` | ✅ fields match; **`timeout_seconds` dropped** | `server/server_mgmt.go:914-960`; struct lacks it (`db/config.go:809-820`); lenient decode (`:148`). |
+| `intercept/rules` CRUD | ⚠️ **needs `security_operator`+** | routes `server/server.go:1021-1025`; writes need `permSecurityWrite` (`server/rbac.go:99-103`); `operator` lacks it (`:65-66`) → **403**. |
+| `agents/{key}/visibility` GET/PUT | ✅ replaces mcp+skill | `server/server_mgmt.go:771-806`, `db/config.go:984-1000`. |
+| Auth Bearer HS256 | ✅ token dies on password change | `server/auth.go:120-125, 161-175, 512-520`. |
+| `doctor` `/api/me`, `/api/health` | ⚠️ `/api/me` **404** (Ultra = `/api/auth/me`) | `server/server.go:768,771`. |
+| checkout detect (`cmd/artex/main.go`, `skills/`, `go.mod`) | ✅ | present; but skill root may be `ARTEX_SKILL_DIR`/`config.json:skill_dir`, not `<co>/skills` (`config/config.go:177-190`). |
+
+Installer-internal: success is only `200`/`409` (`kit:scripts/artex_kit.py:446-457`); any other 2xx counts as failure. The env block marker is still `# >>> artex-arsenal-kit >>>` and `STATE_NAME=.artex-arsenal-kit.json` while the rule prefix was renamed to `[Adam] ` — uninstall filters `[Adam] ` (consistent), but keep the prefix in the manifest, the rules file and the uninstall filter in lockstep or uninstall silently leaves rules behind.
+
+---
+
+## 8. Skills, agents, MCP (mostly compatible)
+
+- **Format:** loader accepts `name, description, license, compatibility, whenToUse, mcps|mcp`; unknown keys ignored (`norma:skill/skill.go:245-256`). All 59 kit skills parse. `${SKILL_DIR}` expands (`norma:skill/skill.go:133`).
+- **Listing budget:** 59 skills ≈ 18 KB of name+description vs norma's `maxSkillListingChars = 8000` (`norma:skill/skill.go:94-96`). Once exceeded, remaining skills **degrade to name-only** every turn — they still invoke, but the model loses the descriptions. 36 descriptions exceed 250 chars. **Worth action:** trim descriptions, or (better) don't make all 59 visible to every agent — visibility is per-agent, so scope skills to the agents that use them.
+- **Agent keys:** `worker, pentest, mainagent, retester` exist (`db/db.go:227-245`, `db/finding_retests.go:13`), plus `auto, planner`. Default skill visibility seeds only `api-recon` (`db/db.go:355`), so `sync-visibility` is required or kit skills stay invisible.
+- **Built-in skill references:** kit skills point at `codeaudit, third-party-code-review, android-device, android-surface, api-security, bbot-recon, finding-evidence, ghidra, patch-diff, rea, ai-app-security, homoglyph` — all present upstream, **absent on Ultra** (Ultra ships only `api-recon, playwright-cli, scopesentry`). ~15 kit skills cross-reference at least one missing skill (notably `end-to-end-pentest`, `reverse-engineering-playbook`, `mobile-security-playbooks`). Agents will be told to use skills that don't exist. **Worth action:** gate those references on presence, or ship the referenced built-ins.
+- **MCP transports:** stdio/http/sse supported; stdio refused in sandbox mode (§3). http/sse send the row `env` as headers (`server/mcpdiscover.go:56,61`, `mcphttp/client.go:7-8`), so redirector/burp bearer tokens work. **No runner-profile model** in Ultra — `kit:mcps/mcp-profiles.example.json` and the sandbox-container story in `kit:docs/MCP.md` don't apply.
+- **`mcps:` gating unused:** no kit skill declares `mcps:`, so `c2-adapters`/`redirector*` are not skill-gated — their tools show to any agent the MCP is visible to (`server/assembly.go:55-64`). Add `mcps:` to `c2-operations`/`redirector-operations` to gate them.
+- **Container networking:** presets use `host.docker.internal:*` (burp 9876, redirector 8790/8791). Ultra compose has **no `extra_hosts`** (`docker-compose.yml`), so on Linux add `extra_hosts: ["host.docker.internal:host-gateway"]` or those MCPs won't resolve.
+
+---
+
+## 9. Roadmap to make them work together (sequenced, least-risk first)
+
+**Stage A — decisions (no code)**
+1. Sandbox posture: `host` (tools run on panel host, stdio MCPs work) **or** `sandbox` (bubblewrap, stdio MCPs disabled). You can't have bubblewrapped stdio MCPs. Pick per deployment.
+2. Create a `security_operator` service account; use its JWT via `--token-file`. Re-issue after any password change.
+
+**Stage B — installs cleanly today**
+3. Skills: `install --no-env --no-tools --no-mcp --no-rules --no-visibility`; confirm skill root (step uses Ultra's resolution order); on Docker mount/rebuild `/app/skills`.
+4. Visibility: `sync-visibility --agents worker,pentest,mainagent,retester` — but **scope**, don't blanket-enable all 59 (listing budget, §8).
+5. Pure-Python custom tools: `sync-tools` installs ~22 that work immediately.
+6. Intercept rules: `sync-rules` with the security_operator token.
+
+**Stage C — kit installer changes (no Ultra fork) — ✅ DONE, see §13**
+7. Platform detect (`security/sandbox/` present, no top-level `landlock/`). On Ultra: substitute the new `ultra` env profile for the legacy ones, and run an Ultra-specific audit. ✅
+8. `doctor`: probe `/api/auth/me` (fallback `/api/me`); warn when the role lacks security-write before `sync-rules`. ✅
+9. Resolve skill root as Ultra does (`ARTEX_SKILL_DIR` → `config.json:skill_dir` → `<co>/skills`). ✅
+10. Accept any 2xx; keep `409`→`PUT`. ✅
+11. Extend safety reach (§4): new `sync-tool-config` step (run in `install`) merges kit tool keys into `/api/intercept/tool-config`'s enabled set without dropping Ultra's defaults. Broadening rule regexes to kit params remains optional. ✅ (tool-config)
+12. `mcps:` frontmatter added to `c2-operations`/`redirector-operations`. Gating skill text on built-in presence (§8) remains a content TODO. ◻ partial
+13. Uninstall rule filter now derives the prefix from the manifest (`rule_prefix()`), so a rename can't orphan rules. ✅
+
+**Stage D — image & deployment**
+14. If keeping the 5 binary tools, extend the image (`ffuf httpx nuclei sqlmap subfinder`) and mount a wordlist volume at `/opt/wordlists`; else drop them from the manifest.
+15. Add `extra_hosts: host.docker.internal:host-gateway` for the http/sse MCPs on Linux.
+
+**Stage E — ~~optional Ultra patch~~ NOT NEEDED (corrected)**
+16. ~~Route `script`-kind tool egress through `proxyEnv`.~~ The fork's Phase 5 found the inherited norma plumbing already does this: `ToolContext.Env` = the worker's `BashEnv` (= `proxyEnv(proxyAddr, caCert)`) for every tool, and `runScriptTool` forwards it into `execPython` (§5). No Ultra change was made; verified by `server/script_proxy_test.go`.
+
+**Do not port:** runner profiles, Landlock/untrusted-boundary/noise settings — no Ultra equivalent; faking them is worse than omitting them.
+
+---
+
+## 10. Risk register
+
+| Risk | Where | Severity |
+|---|---|---|
+| ~~Custom tools bypass intercept rules + honeypot + egress~~ — **corrected (Phase 3): the fork seeds the custom-tool keys into `intercept_enabled_tools`, so they enter the intercept/guard/honeypot path** | §4 | Resolved in the fork; broadening rule regexes to kit params remains optional |
+| ~~Script tools make unrecorded, un-allowlisted network calls~~ — **corrected (Phase 5): HTTP-client script tools ARE recorded via inherited proxy env** | §5 | Resolved for `urllib`/`requests` tools; residual only for raw-socket tools (inherently un-MITM-able) |
+| Hardening profiles enforce nothing; false assurance | §6 | High (operational trust) |
+| Host execution as panel OS user (default mode) | §3 | High — kit tools + stdio MCPs run on host |
+| 5 tools error (missing binaries); 7 degrade (no wordlists) | §3 | Medium |
+| Rule writes 403 without security_operator; token dies on pw change | §7 | Medium |
+| Skill listing truncation at 59 skills | §8 | Medium (quality) |
+| Agents told to use absent built-in skills | §8 | Medium |
+| `host.docker.internal` unresolved on Linux | §8 | Medium |
+| Fork drift: Ultra ⟂ v0.7.2 (common ancestor ~v0.4.0, 2026-08-07; 818 Ultra commits, 2,921 upstream to v0.7.2); Ultra pins norma v0.4.4 vs upstream Norma v0.4.14 | — | Medium — re-run this audit per Ultra bump |
+| `LICENSE` absent at HEAD while manifest says MIT | repo | Low — restore before distributing |
+
+---
+
+## 11. Licensing (MIT kit + AGPL-3.0 Ultra)
+
+Not legal advice; route anything customer-facing to legal.
+
+- **Internal use, unmodified Ultra:** kit adds data via the API; no Ultra source change; kit stays MIT; no §13 source-offer duty.
+- **Modified Ultra offered over a network (AGPL §13):** any Ultra code change (e.g. roadmap step 16) hosted for users — colleagues on a shared panel count — obliges you to offer those users the Corresponding Source of the modified Ultra.
+- **Distributing a bundle:** Ultra ships AGPL-3.0 with source/offer and notices intact; kit may ride as an MIT aggregate if not compiled in; include both licence texts.
+- **Copying kit code into Ultra's Go source:** permitted (MIT→AGPL compatible), but the combined work is AGPL.
+
+---
+
+## 12. Kit fixes already applied in this repo
+
+- Decoy intercept rule priority 73 → 71 (inside the 70-72 band, below the keys/DSN deny at 72).
+- The three rule messages that pointed at `third-party-code-review` are now self-contained and name that skill only "where the platform ships it" (it's a v0.7.2 built-in, absent on Ultra).
+
+## 13. Stage C installer changes (applied)
+
+`scripts/artex_kit.py` is now Ultra-aware. New/changed behaviour:
+
+- `detect_platform(artex)` → `ultra` when `security/sandbox/` exists and no top-level `landlock/`; else `upstream`. Shown by `doctor`/`install`.
+- `resolve_skill_dir(artex)` resolves `ARTEX_SKILL_DIR` → `config.json:skill_dir` → `<co>/skills`; `install_skills`/`remove_skills`/`doctor`/`status` all use it.
+- New `ultra` env profile (`presets/env/ultra.env`, `ARTEX_TOOL_SANDBOX`, `ARTEX_LANG`). `resolve_profile()` substitutes it for the legacy profiles on Ultra (with a warning) in `apply-env`, `install`, `strip-fingerprints`.
+- `audit`/`doctor` run an Ultra-specific check (`audit_ultra_env`): flags `ARTEX_TOOL_SANDBOX` posture and reports any legacy `ARTEX_*` keys as inert, instead of the upstream hardening checks.
+- `doctor`/`install` identity via `whoami()` → `/api/auth/me` then `/api/me`; warns when the role is not one of admin/security_admin/security_operator before rule/tool-config writes.
+- New `sync-tool-config` command, and an `install` step (skip with `--no-tool-config`): GET-merge-PUT `/api/intercept/tool-config` so the kit's custom tools enter Ultra's intercept/guard layer without dropping the built-in defaults (closes the §4 gap for the tools).
+- All sync calls accept any 2xx (`ok_status`), keeping the `409`→`PUT` upsert.
+- `uninstall` derives the rule-name prefix from the manifest (`rule_prefix()`), so a rename stays consistent.
+- `mcps:` frontmatter added to `c2-operations` (`c2-adapters`) and `redirector-operations` (`redirector, redirector-relay`) to skill-gate those MCPs.
+
+Tests: `validate` passes (59 skills, 5 env profiles). Two stale skill-count tests were updated to derive from the manifest, and 10 Stage C tests added. `pytest` → **36 passed, 2 failed**; the two failures (`test_decoy_detect`, `test_sliver_adapter_resource_script`) are pre-existing and Windows-environment-specific (the sliver test execs a shell fake-binary → `WinError 193`), unrelated to these changes.
+
+**Still open (not Stage C):** broaden rule regexes to kit params (optional, §4); gate skill text on absent built-ins (§8 content); image/wordlist/`extra_hosts` work (Stage D / fork Phase 6). ~~optional Ultra patch for script-tool traffic recording (Stage E)~~ — closed: Phase 5 verified the inherited plumbing already records it, no patch needed.
+
+> **Fork note (Phases 0–5):** this document audits the *external-overlay* installer path, where §4/§5 were real gaps. In the **ARTEX-Ultra fork** (branch `ultra-fork-hcysqh`) the arsenal ships built-in and those gaps are closed natively: custom-tool keys are seeded into `intercept_enabled_tools` (§4, Phase 3) and `script`-tool HTTP egress is recorded via the inherited proxy env (§5, Phase 5, verified by a test). The fork itself is documented in `docs/FORK.md`.
+
+> Note: the rule name prefix is `[Adam] ` in the working tree, aligned across the rules file, the `manifest.json` `intercept_rules` list and the (now manifest-derived) uninstall filter. The managed env-block marker and state file name still say `arsenal-kit`; harmless, but align them if you want full consistency.
