@@ -1,15 +1,22 @@
 <div align="center">
 
-# 🛡️ ARTEX Ultra
+# 🛡️ AdamsARTEX
 
-### 자율 침투 테스트 · 자기 방어 런타임 · 전 구간 감사
+### 공격 아스널 · ARTEX Ultra 에 내장 · 기동 시 시드
 
-**스스로를 방어하는 보안 에이전트 플랫폼** (Go 백엔드 + Next.js 프런트엔드): LLM 멀티 에이전트 침투 테스트에, 모든 도구 호출을 설명하고 감사하는 정책 게이트를 씌웠습니다.
+**AdamsARTEX** 는 **[ARTEX Ultra](https://github.com/markmini1234/ARTEX-Ultra)**(스스로를 방어하는 보안 에이전트 플랫폼, Go 백엔드 + Next.js 프런트엔드)의 포크로, **AdamsARTEX 공격 아스널을 네이티브로 통합**했습니다.
+
+<br>
+
+> **AdamsARTEX 가 더하는 것** — 외부 설치 프로그램 없이 기동 시 시드됩니다. 새로 부팅하면 이미 모두 들어 있습니다:
+> **공격 스킬 59개**, **커스텀 도구 29개**, **인터셉트 하드닝 규칙 6개**, **MCP 프리셋 12개**(기본 비활성), **C2 어댑터**(Sliver · Adaptix · Cobalt Strike · HTTP 브리지), **디코이/허니팟 탐지**, **리다이렉터/터널** 홉.
+>
+> **[ARTEX Ultra](https://github.com/markmini1234/ARTEX-Ultra) 위에 구축**되었습니다. 결합 저작물은 **AGPL-3.0** 로 배포됩니다. **승인된 범위 내 보안 테스트 전용.** 포크가 바꾸는 내용은 [docs/FORK.md](docs/FORK.md), 라이선스는 [NOTICE](NOTICE) 를 참고하세요.
 
 <br>
 
 [![Follow on X](https://img.shields.io/badge/팔로우-@dahaozi130-000000?style=for-the-badge&logo=x&logoColor=white)](https://x.com/dahaozi130)
-[![GitHub](https://img.shields.io/github/stars/markmini1234/ARTEX-Ultra?style=for-the-badge&logo=github&color=181717)](https://github.com/markmini1234/ARTEX-Ultra)
+[![GitHub](https://img.shields.io/github/stars/AdamWaldie/AdamsARTEX?style=for-the-badge&logo=github&color=181717)](https://github.com/AdamWaldie/AdamsARTEX)
 [![license: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue?style=for-the-badge)](LICENSE)
 
 <br>
@@ -18,9 +25,9 @@
 
 <sub>
 
-[![ci](https://github.com/markmini1234/ARTEX-Ultra/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/markmini1234/ARTEX-Ultra/actions/workflows/ci.yml)
-[![detections](https://github.com/markmini1234/ARTEX-Ultra/actions/workflows/detections.yml/badge.svg?branch=main)](https://github.com/markmini1234/ARTEX-Ultra/actions/workflows/detections.yml)
-[![web](https://github.com/markmini1234/ARTEX-Ultra/actions/workflows/web.yml/badge.svg?branch=main)](https://github.com/markmini1234/ARTEX-Ultra/actions/workflows/web.yml)
+[![ci](https://github.com/AdamWaldie/AdamsARTEX/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/AdamWaldie/AdamsARTEX/actions/workflows/ci.yml)
+[![detections](https://github.com/AdamWaldie/AdamsARTEX/actions/workflows/detections.yml/badge.svg?branch=main)](https://github.com/AdamWaldie/AdamsARTEX/actions/workflows/detections.yml)
+[![web](https://github.com/AdamWaldie/AdamsARTEX/actions/workflows/web.yml/badge.svg?branch=main)](https://github.com/AdamWaldie/AdamsARTEX/actions/workflows/web.yml)
 
 </sub>
 
@@ -124,8 +131,8 @@ ARTEX 는 **자신이 소유하거나 서면으로 명시적 허가를 받은 �
 > **이미지:** `docker-compose.yml` 의 `artex` 서비스는 이 저장소가 릴리스 태그(`v*`)마다 GitHub Container Registry 에 발행하는 글로벌판 이미지 `ghcr.io/jiwoochris/artex-global` 를 받습니다. 기본 태그는 `latest`(가장 최근 릴리스)이고, `.env` 의 `ARTEX_TAG` 로 특정 릴리스에 고정할 수 있습니다. 원본 저장소의 이미지 `autumn27/artex` 는 Docker Hub 에서 내려가 더는 쓰지 않습니다.
 
 ```bash
-git clone https://github.com/jiwoochris/artex-global.git
-cd artex-global
+git clone https://github.com/AdamWaldie/AdamsARTEX.git
+cd AdamsARTEX
 cp .env.example .env          # POSTGRES_PASSWORD 설정, ANTHROPIC_API_KEY 는 선택
 docker compose up -d          # artex 이미지 + postgres 를 함께 기동
 # → http://localhost:8787 접속 (처음 들어가면 /setup 에서 관리자 비밀번호 설정)

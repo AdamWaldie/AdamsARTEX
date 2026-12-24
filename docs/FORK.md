@@ -127,7 +127,7 @@ traffic capture on if you want script/command-tool egress recorded.
 
 ## Keeping the fork current
 
-This fork pulls upstream changes from `jiwoochris/artex-global` (ARTEX-Ultra), re-verifies the
+This fork pulls upstream changes from `markmini1234/ARTEX-Ultra` (ARTEX Ultra), re-verifies the
 arsenal with `make verify`, and publishes its own releases — and deployments self-update from
 **this** fork (`AdamWaldie/AdamsARTEX`), not upstream. The full loop (remotes, sync, release,
 self-update, and the image dry-run) is in [FORK-MAINTENANCE.md](FORK-MAINTENANCE.md).

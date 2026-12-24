@@ -3,9 +3,9 @@
 한국어 · [English](MAINTAINING.en.md)
 
 > **AdamsARTEX fork note.** This document was inherited from `jiwoochris/artex-global`
-> and its `origin`/`upstream` values (origin = `jiwoochris/artex-global`, upstream =
-> `Autumn-27/ARTEX`) describe **that** layer. For the **AdamsARTEX** fork
-> (`AdamWaldie/AdamsARTEX`), `jiwoochris/artex-global` is now the *upstream*; the
+> and its `origin`/`upstream` values describe **that** layer. For the **AdamsARTEX**
+> fork (`AdamWaldie/AdamsARTEX`), the upstream is `markmini1234/ARTEX-Ultra` (ARTEX
+> Ultra — the base this fork tracks); the
 > fork-specific sync/release/self-update loop and the native-arsenal re-verification
 > step (`make verify`) are in **[docs/FORK-MAINTENANCE.md](docs/FORK-MAINTENANCE.md)**.
 > The release pipeline and localization-drift mechanics below still apply.

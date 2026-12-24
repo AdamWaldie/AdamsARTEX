@@ -1,15 +1,22 @@
 <div align="center">
 
-# 🛡️ ARTEX Ultra
+# 🛡️ AdamsARTEX
 
-### Pentesting autónomo · Runtime autodefendido · Auditoría completa
+### Arsenal ofensivo · integrado en ARTEX Ultra · sembrado al arranque
 
-**Una plataforma de agentes de seguridad que se defiende a sí misma** (backend en Go + frontend en Next.js): pentesting con multiagentes LLM, envuelto en una puerta de políticas que explica y audita cada llamada a herramientas.
+**AdamsARTEX** es un fork de **[ARTEX Ultra](https://github.com/markmini1234/ARTEX-Ultra)** (una plataforma de agentes de seguridad que se defiende a sí misma, backend en Go + frontend en Next.js) con el **arsenal ofensivo de AdamsARTEX integrado de forma nativa**.
+
+<br>
+
+> **Lo que añade AdamsARTEX** — sembrado al arranque, sin instalador externo. Un arranque nuevo ya lo trae todo:
+> **59 skills ofensivas**, **29 herramientas personalizadas**, **6 reglas de hardening de interceptación**, **12 presets MCP** (desactivados por defecto), **adaptadores C2** (Sliver · Adaptix · Cobalt Strike · puente HTTP), **detección de señuelos/honeypots** y un salto de **redirector/túnel**.
+>
+> **Construido sobre [ARTEX Ultra](https://github.com/markmini1234/ARTEX-Ultra).** La obra combinada se distribuye bajo **AGPL-3.0**. **Solo para pruebas de seguridad autorizadas y dentro de alcance.** Consulta [docs/FORK.md](docs/FORK.md) para lo que cambia el fork y [NOTICE](NOTICE) para la licencia.
 
 <br>
 
 [![Follow on X](https://img.shields.io/badge/Seguir-@dahaozi130-000000?style=for-the-badge&logo=x&logoColor=white)](https://x.com/dahaozi130)
-[![GitHub](https://img.shields.io/github/stars/markmini1234/ARTEX-Ultra?style=for-the-badge&logo=github&color=181717)](https://github.com/markmini1234/ARTEX-Ultra)
+[![GitHub](https://img.shields.io/github/stars/AdamWaldie/AdamsARTEX?style=for-the-badge&logo=github&color=181717)](https://github.com/AdamWaldie/AdamsARTEX)
 [![license: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue?style=for-the-badge)](LICENSE)
 
 <br>
@@ -18,9 +25,9 @@ Español · [English](README.md) · [한국어](README.ko.md) · [中文](README
 
 <sub>
 
-[![ci](https://github.com/markmini1234/ARTEX-Ultra/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/markmini1234/ARTEX-Ultra/actions/workflows/ci.yml)
-[![detections](https://github.com/markmini1234/ARTEX-Ultra/actions/workflows/detections.yml/badge.svg?branch=main)](https://github.com/markmini1234/ARTEX-Ultra/actions/workflows/detections.yml)
-[![web](https://github.com/markmini1234/ARTEX-Ultra/actions/workflows/web.yml/badge.svg?branch=main)](https://github.com/markmini1234/ARTEX-Ultra/actions/workflows/web.yml)
+[![ci](https://github.com/AdamWaldie/AdamsARTEX/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/AdamWaldie/AdamsARTEX/actions/workflows/ci.yml)
+[![detections](https://github.com/AdamWaldie/AdamsARTEX/actions/workflows/detections.yml/badge.svg?branch=main)](https://github.com/AdamWaldie/AdamsARTEX/actions/workflows/detections.yml)
+[![web](https://github.com/AdamWaldie/AdamsARTEX/actions/workflows/web.yml/badge.svg?branch=main)](https://github.com/AdamWaldie/AdamsARTEX/actions/workflows/web.yml)
 
 </sub>
 
@@ -117,8 +124,8 @@ Las pantallas originales (interfaz en chino) están disponibles en [`README.zh.m
 > **Imagen:** el servicio `artex` de `docker-compose.yml` descarga `ghcr.io/jiwoochris/artex-global`, la imagen de la edición global que este repositorio publica en GitHub Container Registry con cada etiqueta de versión (`v*`). La etiqueta predeterminada es `latest` (la versión más reciente); fije `ARTEX_TAG` en `.env` para anclar una versión concreta. La imagen original `autumn27/artex` se ha retirado de Docker Hub y ya no se utiliza.
 
 ```bash
-git clone https://github.com/jiwoochris/artex-global.git
-cd artex-global
+git clone https://github.com/AdamWaldie/AdamsARTEX.git
+cd AdamsARTEX
 cp .env.example .env          # set POSTGRES_PASSWORD; ANTHROPIC_API_KEY is optional
 docker compose up -d          # brings up the artex image + postgres together
 # → open http://localhost:8787 (on first visit, set the admin password at /setup)
