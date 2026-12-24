@@ -10,14 +10,15 @@ touches UI strings or agent prompts.
 ## Fork chain and where updates come from
 
 ```
-AdamWaldie/AdamsARTEX        ← this fork (arsenal folded in natively)
-  └─ jiwoochris/artex-global ← ARTEX-Ultra, Korean-localized (our UPSTREAM)
-       └─ Autumn-27/ARTEX    ← original ARTEX (unreachable since 2026-10)
+AdamWaldie/AdamsARTEX             ← this fork (arsenal folded in natively)
+  └─ markmini1234/ARTEX-Ultra     ← ARTEX Ultra — our UPSTREAM (the base we track)
+       └─ jiwoochris/artex-global ← global / English edition
+            └─ Autumn-27/ARTEX    ← original ARTEX (unreachable since 2026-10)
 ```
 
-"Keep up to date" means merging **upstream** (`jiwoochris/artex-global`) into this fork,
-then re-applying nothing by hand — the arsenal ships from committed assets, so a sync is
-an ordinary merge plus a re-verify.
+"Keep up to date" means merging **upstream** (`markmini1234/ARTEX-Ultra`, i.e. ARTEX Ultra)
+into this fork, then re-applying nothing by hand — the arsenal ships from committed assets,
+so a sync is an ordinary merge plus a re-verify.
 
 ## Three identity points that must stay in step
 
@@ -35,8 +36,8 @@ update URL is an RCE channel on a pentest platform.
 ## 1. One-time: add the upstream remote
 
 ```bash
-git remote add upstream https://github.com/jiwoochris/artex-global
-git remote -v   # origin = AdamWaldie/AdamsARTEX, upstream = jiwoochris/artex-global
+git remote add upstream https://github.com/markmini1234/ARTEX-Ultra
+git remote -v   # origin = AdamWaldie/AdamsARTEX, upstream = markmini1234/ARTEX-Ultra
 ```
 
 ## 2. Pull upstream changes into the fork

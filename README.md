@@ -1,19 +1,22 @@
 <div align="center">
 
-# 🛡️ ARTEX Ultra
+# 🛡️ AdamsARTEX
 
-### Autonomous pentesting · Self-defending runtime · Fully auditable
+### Offensive arsenal · built into ARTEX Ultra · seeded at startup
 
-**A self-defending security agent platform** (Go backend + Next.js frontend): LLM multi-agent penetration testing, wrapped in a policy gate that explains and audits every tool call.
+**AdamsARTEX** is a fork of **[ARTEX Ultra](https://github.com/markmini1234/ARTEX-Ultra)** — a self-defending security-agent platform (Go backend + Next.js frontend) that runs LLM multi-agent penetration tests behind a policy gate that explains and audits every tool call — with the **AdamsARTEX offensive arsenal folded in natively**.
 
 <br>
 
-> **AdamsARTEX fork.** This repository is a fork of ARTEX-Ultra with the **AdamsARTEX arsenal built in** — 59 offensive skills, 29 custom tools, 6 intercept rules and 12 MCP presets are seeded at startup, no external installer required. The combined work is distributed under **AGPL-3.0**. For **authorized, in-scope security testing only.** See **[docs/FORK.md](docs/FORK.md)** for what the fork changes and how it is built, and **[NOTICE](NOTICE)** for licensing.
+> **What AdamsARTEX adds** — seeded at startup, no external installer and no separate checkout. A fresh boot already has it all:
+> **59 offensive skills**, **29 custom tools**, **6 intercept hardening rules**, **12 MCP presets** (disabled by default), **C2 adapters** (Sliver · Adaptix · Cobalt Strike · HTTP bridge), **decoy/honeypot detection**, and a **redirector/tunnel** hop.
+>
+> **Built on [ARTEX Ultra](https://github.com/markmini1234/ARTEX-Ultra)** (see [Project lineage](#project-lineage)). The combined work is distributed under **AGPL-3.0**. For **authorized, in-scope security testing only.** See **[docs/FORK.md](docs/FORK.md)** for what the fork changes and how it is built, **[docs/FORK-MAINTENANCE.md](docs/FORK-MAINTENANCE.md)** for how it tracks upstream and ships releases, and **[NOTICE](NOTICE)** for licensing.
 
 <br>
 
 [![Follow on X](https://img.shields.io/badge/Follow-@dahaozi130-000000?style=for-the-badge&logo=x&logoColor=white)](https://x.com/dahaozi130)
-[![GitHub](https://img.shields.io/github/stars/markmini1234/ARTEX-Ultra?style=for-the-badge&logo=github&color=181717)](https://github.com/markmini1234/ARTEX-Ultra)
+[![GitHub](https://img.shields.io/github/stars/AdamWaldie/AdamsARTEX?style=for-the-badge&logo=github&color=181717)](https://github.com/AdamWaldie/AdamsARTEX)
 [![license: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue?style=for-the-badge)](LICENSE)
 
 <br>
@@ -22,9 +25,9 @@ English · [한국어](README.ko.md) · [中文](README.zh.md) · [Español](REA
 
 <sub>
 
-[![ci](https://github.com/markmini1234/ARTEX-Ultra/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/markmini1234/ARTEX-Ultra/actions/workflows/ci.yml)
-[![detections](https://github.com/markmini1234/ARTEX-Ultra/actions/workflows/detections.yml/badge.svg?branch=main)](https://github.com/markmini1234/ARTEX-Ultra/actions/workflows/detections.yml)
-[![web](https://github.com/markmini1234/ARTEX-Ultra/actions/workflows/web.yml/badge.svg?branch=main)](https://github.com/markmini1234/ARTEX-Ultra/actions/workflows/web.yml)
+[![ci](https://github.com/AdamWaldie/AdamsARTEX/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/AdamWaldie/AdamsARTEX/actions/workflows/ci.yml)
+[![detections](https://github.com/AdamWaldie/AdamsARTEX/actions/workflows/detections.yml/badge.svg?branch=main)](https://github.com/AdamWaldie/AdamsARTEX/actions/workflows/detections.yml)
+[![web](https://github.com/AdamWaldie/AdamsARTEX/actions/workflows/web.yml/badge.svg?branch=main)](https://github.com/AdamWaldie/AdamsARTEX/actions/workflows/web.yml)
 
 </sub>
 
@@ -234,11 +237,11 @@ The original (Chinese UI) screens are available in [`README.zh.md`](README.zh.md
 
 > **Prerequisites:** Docker and Docker Compose. The database is **PostgreSQL**, brought up by compose. Exploration requires an **LLM** (`ANTHROPIC_API_KEY` or `OPENAI_API_KEY`; can also be set in the UI).
 
-> **Image:** the `artex` service in `docker-compose.yml` pulls `ghcr.io/jiwoochris/artex-global`, the image published by the global edition this repository was forked from. Ultra has not yet published its own `v*` releases, so the container image and the in-app self-update check still resolve to that upstream namespace; both move to `markmini1234/ARTEX-Ultra` once Ultra cuts its first release. The default tag is `latest`; set `ARTEX_TAG` in `.env` to pin a specific release. The original `autumn27/artex` image has been taken down from Docker Hub and is no longer used.
+> **Image:** the `artex` service in `docker-compose.yml` pulls `ghcr.io/adamwaldie/adamsartex`, the image this fork publishes on each release tag (`v*`) via `.github/workflows/release.yml`; the in-app self-updater resolves to the same fork. Until AdamsARTEX cuts its first release there is no image to pull and self-update returns "no release yet" — build the image locally (see [docs/FORK.md](docs/FORK.md)) or run the `image` dry-run workflow meanwhile. The default tag is `latest`; set `ARTEX_TAG` in `.env` to pin a specific release. The upstream `ghcr.io/jiwoochris/artex-global` image and the original `autumn27/artex` Docker Hub image are not used by this fork.
 
 ```bash
-git clone https://github.com/markmini1234/ARTEX-Ultra.git
-cd ARTEX-Ultra
+git clone https://github.com/AdamWaldie/AdamsARTEX.git
+cd AdamsARTEX
 cp .env.example .env          # set POSTGRES_PASSWORD; ANTHROPIC_API_KEY is optional
 docker compose up -d          # brings up the artex image + postgres together
 # → open http://localhost:8787 (on first visit, set the admin password at /setup)
@@ -558,8 +561,9 @@ This project is provided "AS IS" without any warranty, express or implied. The o
 
 ## Project lineage
 
-- This repository: [markmini1234/ARTEX-Ultra](https://github.com/markmini1234/ARTEX-Ultra)
-- English edition it forked from: [jiwoochris/artex-global](https://github.com/jiwoochris/artex-global)
+- This repository: [AdamWaldie/AdamsARTEX](https://github.com/AdamWaldie/AdamsARTEX) — the AdamsARTEX arsenal folded natively into ARTEX Ultra
+- Built on (ARTEX Ultra — the base this fork tracks): [markmini1234/ARTEX-Ultra](https://github.com/markmini1234/ARTEX-Ultra)
+- English edition ARTEX Ultra forked from: [jiwoochris/artex-global](https://github.com/jiwoochris/artex-global)
 - Original project: [Autumn-27/ARTEX](https://github.com/Autumn-27/ARTEX) (upstream repository currently unreachable, checked 2026-10)
 - Original README (Chinese): [README.zh.md](README.zh.md)
 - Original online demo (Chinese UI): [https://artex-demo.vercel.app/](https://artex-demo.vercel.app/)

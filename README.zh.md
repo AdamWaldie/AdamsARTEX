@@ -1,15 +1,22 @@
 <div align="center">
 
-# 🛡️ ARTEX Ultra
+# 🛡️ AdamsARTEX
 
-### 自主渗透 · 自我防御运行时 · 全程可审计
+### 进攻性军火库 · 内置于 ARTEX Ultra · 启动时自动植入
 
-**会自我防御的安全智能体平台**（Go 后端 + Next.js 前端）：LLM 多智能体自主渗透测试，外加一层能解释、可审计每一次工具调用的策略门禁。
+**AdamsARTEX** 是 **[ARTEX Ultra](https://github.com/markmini1234/ARTEX-Ultra)**（会自我防御的安全智能体平台，Go 后端 + Next.js 前端）的分支，并将 **AdamsARTEX 进攻性军火库原生集成**。
+
+<br>
+
+> **AdamsARTEX 新增的内容** —— 无需外部安装器，启动时自动植入。全新启动即已就绪：
+> **59 个进攻技能**、**29 个自定义工具**、**6 条拦截加固规则**、**12 个 MCP 预设**（默认禁用）、**C2 适配器**（Sliver · Adaptix · Cobalt Strike · HTTP 桥）、**诱饵/蜜罐检测**，以及 **重定向器/隧道** 跳板。
+>
+> **构建于 [ARTEX Ultra](https://github.com/markmini1234/ARTEX-Ultra) 之上。** 组合作品以 **AGPL-3.0** 发布。**仅限经授权且在范围内的安全测试。** 分支改动详见 [docs/FORK.md](docs/FORK.md)，许可证见 [NOTICE](NOTICE)。
 
 <br>
 
 [![Follow on X](https://img.shields.io/badge/关注-@dahaozi130-000000?style=for-the-badge&logo=x&logoColor=white)](https://x.com/dahaozi130)
-[![GitHub](https://img.shields.io/github/stars/markmini1234/ARTEX-Ultra?style=for-the-badge&logo=github&color=181717)](https://github.com/markmini1234/ARTEX-Ultra)
+[![GitHub](https://img.shields.io/github/stars/AdamWaldie/AdamsARTEX?style=for-the-badge&logo=github&color=181717)](https://github.com/AdamWaldie/AdamsARTEX)
 [![license: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue?style=for-the-badge)](LICENSE)
 
 <br>
@@ -18,9 +25,9 @@
 
 <sub>
 
-[![ci](https://github.com/markmini1234/ARTEX-Ultra/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/markmini1234/ARTEX-Ultra/actions/workflows/ci.yml)
-[![detections](https://github.com/markmini1234/ARTEX-Ultra/actions/workflows/detections.yml/badge.svg?branch=main)](https://github.com/markmini1234/ARTEX-Ultra/actions/workflows/detections.yml)
-[![web](https://github.com/markmini1234/ARTEX-Ultra/actions/workflows/web.yml/badge.svg?branch=main)](https://github.com/markmini1234/ARTEX-Ultra/actions/workflows/web.yml)
+[![ci](https://github.com/AdamWaldie/AdamsARTEX/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/AdamWaldie/AdamsARTEX/actions/workflows/ci.yml)
+[![detections](https://github.com/AdamWaldie/AdamsARTEX/actions/workflows/detections.yml/badge.svg?branch=main)](https://github.com/AdamWaldie/AdamsARTEX/actions/workflows/detections.yml)
+[![web](https://github.com/AdamWaldie/AdamsARTEX/actions/workflows/web.yml/badge.svg?branch=main)](https://github.com/AdamWaldie/AdamsARTEX/actions/workflows/web.yml)
 
 </sub>
 
@@ -120,8 +127,8 @@ ARTEX Ultra 保留上游的自主多智能体渗透引擎，在它外面加了�
 ### 方式一：一键安装脚本（推荐）
 
 ```bash
-git clone https://github.com/Autumn-27/ARTEX.git
-cd ARTEX
+git clone https://github.com/AdamWaldie/AdamsARTEX.git
+cd AdamsARTEX
 ./install.sh
 ```
 
@@ -135,8 +142,8 @@ cd ARTEX
 ### 方式二：Docker Compose（手动）
 
 ```bash
-git clone https://github.com/Autumn-27/ARTEX.git
-cd ARTEX
+git clone https://github.com/AdamWaldie/AdamsARTEX.git
+cd AdamsARTEX
 cp .env.example .env          # 填 POSTGRES_PASSWORD、可选 ANTHROPIC_API_KEY
 docker compose up -d          # 拉取 autumn27/artex 镜像 + postgres
 # → http://localhost:8787
@@ -211,7 +218,7 @@ ARTEX_TARGETS=linux/amd64,windows/amd64 ./build.sh --release
 ### 方式二：一键更新脚本
 
 ```bash
-cd ARTEX
+cd AdamsARTEX
 ./update.sh
 ```
 
@@ -223,7 +230,7 @@ cd ARTEX
 ### 方式三：Docker Compose（手动）
 
 ```bash
-cd ARTEX
+cd AdamsARTEX
 git pull                       # 更新 compose / 脚本（可选）
 # 指定版本：在 .env 设 ARTEX_TAG=v0.2.0；不设则用 latest
 docker compose pull artex

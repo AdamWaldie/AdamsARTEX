@@ -1,15 +1,22 @@
 <div align="center">
 
-# 🛡️ ARTEX Ultra
+# 🛡️ AdamsARTEX
 
-### 自律型ペネトレーションテスト · 自己防衛ランタイム · 全行程の監査
+### 攻撃アーセナル · ARTEX Ultra に内蔵 · 起動時にシード
 
-**自らを防御するセキュリティエージェント基盤**（Go バックエンド + Next.js フロントエンド）: LLM マルチエージェントのペネトレーションテストに、すべてのツール呼び出しを説明・監査するポリシーゲートを重ねました。
+**AdamsARTEX** は **[ARTEX Ultra](https://github.com/markmini1234/ARTEX-Ultra)**（自らを防御するセキュリティエージェント基盤、Go バックエンド + Next.js フロントエンド）のフォークで、**AdamsARTEX 攻撃アーセナルをネイティブに統合**しています。
+
+<br>
+
+> **AdamsARTEX が加えるもの** — 外部インストーラ不要、起動時にシードされます。新規起動の時点ですべて揃っています:
+> **攻撃スキル 59 個**、**カスタムツール 29 個**、**インターセプト・ハードニングルール 6 個**、**MCP プリセット 12 個**（既定で無効）、**C2 アダプター**（Sliver · Adaptix · Cobalt Strike · HTTP ブリッジ）、**デコイ/ハニーポット検出**、**リダイレクタ/トンネル**ホップ。
+>
+> **[ARTEX Ultra](https://github.com/markmini1234/ARTEX-Ultra) の上に構築**されています。結合著作物は **AGPL-3.0** で配布されます。**認可された範囲内のセキュリティテスト専用。** フォークの変更点は [docs/FORK.md](docs/FORK.md)、ライセンスは [NOTICE](NOTICE) を参照してください。
 
 <br>
 
 [![Follow on X](https://img.shields.io/badge/フォロー-@dahaozi130-000000?style=for-the-badge&logo=x&logoColor=white)](https://x.com/dahaozi130)
-[![GitHub](https://img.shields.io/github/stars/markmini1234/ARTEX-Ultra?style=for-the-badge&logo=github&color=181717)](https://github.com/markmini1234/ARTEX-Ultra)
+[![GitHub](https://img.shields.io/github/stars/AdamWaldie/AdamsARTEX?style=for-the-badge&logo=github&color=181717)](https://github.com/AdamWaldie/AdamsARTEX)
 [![license: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue?style=for-the-badge)](LICENSE)
 
 <br>
@@ -18,9 +25,9 @@
 
 <sub>
 
-[![ci](https://github.com/markmini1234/ARTEX-Ultra/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/markmini1234/ARTEX-Ultra/actions/workflows/ci.yml)
-[![detections](https://github.com/markmini1234/ARTEX-Ultra/actions/workflows/detections.yml/badge.svg?branch=main)](https://github.com/markmini1234/ARTEX-Ultra/actions/workflows/detections.yml)
-[![web](https://github.com/markmini1234/ARTEX-Ultra/actions/workflows/web.yml/badge.svg?branch=main)](https://github.com/markmini1234/ARTEX-Ultra/actions/workflows/web.yml)
+[![ci](https://github.com/AdamWaldie/AdamsARTEX/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/AdamWaldie/AdamsARTEX/actions/workflows/ci.yml)
+[![detections](https://github.com/AdamWaldie/AdamsARTEX/actions/workflows/detections.yml/badge.svg?branch=main)](https://github.com/AdamWaldie/AdamsARTEX/actions/workflows/detections.yml)
+[![web](https://github.com/AdamWaldie/AdamsARTEX/actions/workflows/web.yml/badge.svg?branch=main)](https://github.com/AdamWaldie/AdamsARTEX/actions/workflows/web.yml)
 
 </sub>
 
@@ -117,8 +124,8 @@ ARTEX は、**自分が所有する標的、または明示的な書面による
 > **イメージ:** `docker-compose.yml` の `artex` サービスは `ghcr.io/jiwoochris/artex-global` を取得します。これは、このリポジトリがリリースタグ（`v*`）ごとに GitHub Container Registry に公開するグローバル版のイメージです。デフォルトのタグは `latest`（最新リリース）です。特定のリリースに固定するには `.env` で `ARTEX_TAG` を設定してください。上流のオリジナルイメージ `autumn27/artex` は Docker Hub から取り下げられており、もう使われていません。
 
 ```bash
-git clone https://github.com/jiwoochris/artex-global.git
-cd artex-global
+git clone https://github.com/AdamWaldie/AdamsARTEX.git
+cd AdamsARTEX
 cp .env.example .env          # set POSTGRES_PASSWORD; ANTHROPIC_API_KEY is optional
 docker compose up -d          # brings up the artex image + postgres together
 # → open http://localhost:8787 (on first visit, set the admin password at /setup)

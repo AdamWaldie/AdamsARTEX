@@ -18,8 +18,9 @@ import (
 // This is the AdamsARTEX fork, so the updater pulls from THIS fork's own GitHub
 // Releases. .github/workflows/release.yml publishes exactly the assets this
 // updater expects: artex-<ver>-<os>-<arch>.zip packages + a SHA256SUMS manifest.
-// Fork chain: AdamWaldie/AdamsARTEX  ←  jiwoochris/artex-global (ARTEX-Ultra,
-// ko-localized)  ←  Autumn-27/ARTEX (original, unreachable since 2026-10).
+// Fork chain: AdamWaldie/AdamsARTEX ← markmini1234/ARTEX-Ultra (ARTEX Ultra, the
+// base we track) ← jiwoochris/artex-global (global edition) ← Autumn-27/ARTEX
+// (original, unreachable since 2026-10).
 // The sync + release loop is documented in docs/FORK-MAINTENANCE.md.
 const Repo = "AdamWaldie/AdamsARTEX"
 
