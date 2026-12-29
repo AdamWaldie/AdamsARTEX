@@ -60,7 +60,7 @@ AdamsARTEX 将进攻性军火库 **原生** 集成进 ARTEX Ultra —— 无需�
 - **重定向器/隧道** —— 目标前置的执行跳板（直连 MCP+HTTP，或经中继的反向长轮询隧道），并在服务端过滤输出。见 [redirector/README.md](redirector/README.md) 与 [docs/REDIRECTOR.md](docs/REDIRECTOR.md)。
 - **诱饵/蜜罐检测** —— 通过 `decoy_detect` 工具、专用技能和 OPSEC 配置检测 ArtexPot 类陷阱。见 [docs/OPSEC-DECOYS.md](docs/OPSEC-DECOYS.md)。
 
-植入机制、分阶段构建以及 `make verify` 运行时验证见 **[docs/FORK.md](docs/FORK.md)**。
+植入机制、分阶段构建以及 `make verify` 运行时验证见 **[docs/FORK.md](docs/FORK.md)**。独立安装器（`scripts/artex_kit.py`、`install.sh` / `install.ps1`）仍用于通过 HTTP API 将军火库应用到*单独、未修改*的 ARTEX 检出；本分支原生植入，因此安装器是次要的。
 
 ---
 

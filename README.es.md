@@ -95,7 +95,7 @@ AdamsARTEX integra su arsenal ofensivo en ARTEX Ultra de forma **nativa** — se
 - **Redirector / túnel** — un salto de ejecución delante del objetivo (MCP + HTTP directo, o un túnel inverso de long-poll vía relay) con filtrado de salida del lado del servidor. Ver [redirector/README.md](redirector/README.md) y [docs/REDIRECTOR.md](docs/REDIRECTOR.md).
 - **Detección de señuelos / honeypots** — detección de trampas tipo ArtexPot mediante la herramienta `decoy_detect`, una skill dedicada y un perfil OPSEC. Ver [docs/OPSEC-DECOYS.md](docs/OPSEC-DECOYS.md).
 
-Cómo funciona el sembrado, la construcción por fases y la prueba de ejecución `make verify` están en **[docs/FORK.md](docs/FORK.md)**.
+Cómo funciona el sembrado, la construcción por fases y la prueba de ejecución `make verify` están en **[docs/FORK.md](docs/FORK.md)**. El instalador independiente (`scripts/artex_kit.py`, `install.sh` / `install.ps1`) se mantiene para aplicar el arsenal a un checkout de ARTEX *separado y sin modificar* a través de la API HTTP; este fork lo siembra de forma nativa, por lo que el instalador es secundario.
 
 ---
 

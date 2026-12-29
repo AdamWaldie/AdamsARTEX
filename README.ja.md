@@ -95,7 +95,7 @@ AdamsARTEX は攻撃アーセナルを ARTEX Ultra に **ネイティブに** �
 - **リダイレクタ/トンネル** — ターゲット前段の実行ホップ（直接 MCP+HTTP、またはリレー経由のリバース・ロングポールトンネル）とサーバー側の出力フィルタリング。[redirector/README.md](redirector/README.md)、[docs/REDIRECTOR.md](docs/REDIRECTOR.md) を参照。
 - **デコイ/ハニーポット検出** — `decoy_detect` ツール、専用スキル、OPSEC プロファイルで ArtexPot 風のトラップを検出。[docs/OPSEC-DECOYS.md](docs/OPSEC-DECOYS.md) を参照。
 
-シードの仕組み、フェーズごとのビルド、`make verify` ランタイム検証は **[docs/FORK.md](docs/FORK.md)** にあります。
+シードの仕組み、フェーズごとのビルド、`make verify` ランタイム検証は **[docs/FORK.md](docs/FORK.md)** にあります。スタンドアロンのインストーラ（`scripts/artex_kit.py`、`install.sh` / `install.ps1`）は *別個の未改変* ARTEX チェックアウトに HTTP API 経由でアーセナルを適用する用途で残っています。本フォークはネイティブにシードするため、インストーラは補助的です。
 
 ---
 

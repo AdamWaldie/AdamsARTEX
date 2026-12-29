@@ -86,7 +86,7 @@ AdamsARTEX folds its offensive arsenal into ARTEX Ultra **natively** — seeded 
 - **Redirector / tunnel** — an execution hop in front of the target (direct MCP + HTTP, or a reverse long-poll tunnel via relay) with server-side output filtering. See [redirector/README.md](redirector/README.md) and [docs/REDIRECTOR.md](docs/REDIRECTOR.md).
 - **Decoy / honeypot detection** — ArtexPot-style trap detection via the `decoy_detect` tool, a dedicated skill and an OPSEC profile. See [docs/OPSEC-DECOYS.md](docs/OPSEC-DECOYS.md).
 
-How the seeding works, the phase-by-phase build and the `make verify` runtime proof are in **[docs/FORK.md](docs/FORK.md)**.
+How the seeding works, the phase-by-phase build and the `make verify` runtime proof are in **[docs/FORK.md](docs/FORK.md)**. The standalone installer (`scripts/artex_kit.py`, `install.sh` / `install.ps1`) remains for applying the arsenal to a *separate, unmodified* ARTEX checkout over the HTTP API; this fork seeds it natively, so the installer is secondary.
 
 ---
 

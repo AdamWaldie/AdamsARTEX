@@ -102,7 +102,7 @@ AdamsARTEX 는 공격 아스널을 ARTEX Ultra 에 **네이티브로** 통합합
 - **리다이렉터/터널** — 타깃 앞단의 실행 홉(직접 MCP+HTTP 또는 릴레이를 통한 리버스 롱폴 터널)과 서버측 출력 필터링. [redirector/README.md](redirector/README.md), [docs/REDIRECTOR.md](docs/REDIRECTOR.md) 참고.
 - **디코이/허니팟 탐지** — `decoy_detect` 도구, 전용 스킬, OPSEC 프로파일로 ArtexPot 류 트랩을 탐지. [docs/OPSEC-DECOYS.md](docs/OPSEC-DECOYS.md) 참고.
 
-시딩 방식, 단계별 빌드, `make verify` 런타임 검증은 **[docs/FORK.md](docs/FORK.md)** 에 있습니다.
+시딩 방식, 단계별 빌드, `make verify` 런타임 검증은 **[docs/FORK.md](docs/FORK.md)** 에 있습니다. 독립 설치 프로그램(`scripts/artex_kit.py`, `install.sh` / `install.ps1`)은 *별도의 수정하지 않은* ARTEX 체크아웃에 HTTP API 로 아스널을 적용할 때 쓰며, 이 포크는 네이티브로 시드하므로 설치 프로그램은 보조 수단입니다.
 
 ---
 
