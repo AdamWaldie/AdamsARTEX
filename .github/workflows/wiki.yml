@@ -1,0 +1,64 @@
+name: wiki
+# docs/ 폴더를 이 저장소의 GitHub 위키로 자동 발행한다. 저장소가 소스 오브 트루스이고
+# 위키는 생성물이므로, main 에 docs/** · scripts/sync-wiki.py · 이 워크플로가 바뀌면
+# scripts/sync-wiki.py 가 문서를 위키 페이지로 렌더링(문서 간 링크는 위키 슬러그로,
+# 저장소 상대 링크는 github.com URL 로 변환)하고 Home·_Sidebar·_Footer·색인을 만들어
+# 위키 저장소에 푸시한다. 위키 페이지를 직접 고치지 말 것 — 다음 동기화에서 덮어쓴다.
+# workflow_dispatch 로 수동 실행도 된다. 위키가 활성화·초기화(최소 한 페이지)되어 있어야
+# 하며, 기본 GITHUB_TOKEN(contents: write)으로 .wiki.git 에 푸시한다. 내부 링크 게이트는
+# docs.yml, 외부 링크는 external-links.yml 이 맡는다.
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "docs/**"
+      - "scripts/sync-wiki.py"
+      - ".github/workflows/wiki.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# main 에 연달아 푸시가 와도 위키 푸시가 서로 밟지 않도록 직렬화한다(취소하지 않음).
+concurrency:
+  group: wiki
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: 저장소 체크아웃
+        uses: actions/checkout@v4
+
+      # 위키는 별도 git 저장소(<repo>.wiki.git)다. 토큰으로 클론한다. 위키가 아직
+      # 초기화되지 않았으면(페이지 0개) 클론이 실패하므로, 웹에서 첫 페이지를 한 번
+      # 만들어 활성화해야 한다는 안내를 남기고 종료한다.
+      - name: 위키 저장소 클론
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          if ! git clone "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.wiki.git" wiki.out; then
+            echo "::error::위키 클론 실패. Settings ▸ Features ▸ Wikis 를 켜고 웹에서 첫 페이지를 한 번 만들어 초기화하세요."
+            exit 1
+          fi
+
+      # python3 는 러너 기본 제공, 스크립트는 표준 라이브러리만 쓴다. -I 로 격리 실행.
+      - name: 문서 -> 위키 페이지 렌더링
+        run: python3 -I scripts/sync-wiki.py --docs docs --out wiki.out
+
+      - name: 변경이 있으면 위키에 커밋·푸시
+        working-directory: wiki.out
+        run: |
+          set -euo pipefail
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "위키에 반영할 변경 없음."
+            exit 0
+          fi
+          git commit -m "docs: sync wiki from docs/ (${GITHUB_SHA:0:7})"
+          git push
