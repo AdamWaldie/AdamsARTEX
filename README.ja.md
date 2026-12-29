@@ -15,8 +15,8 @@
 
 <br>
 
-[![Follow on X](https://img.shields.io/badge/フォロー-@dahaozi130-000000?style=for-the-badge&logo=x&logoColor=white)](https://x.com/dahaozi130)
 [![GitHub](https://img.shields.io/github/stars/AdamWaldie/AdamsARTEX?style=for-the-badge&logo=github&color=181717)](https://github.com/AdamWaldie/AdamsARTEX)
+[![release](https://img.shields.io/github/v/release/AdamWaldie/AdamsARTEX?style=for-the-badge&color=success)](https://github.com/AdamWaldie/AdamsARTEX/releases)
 [![license: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue?style=for-the-badge)](LICENSE)
 
 <br>
@@ -77,6 +77,25 @@ ARTEX は、**自分が所有する標的、または明示的な書面による
 - **学習・研究、およびローカルに隔離された環境での検証** に利用してください。稼働中の外部システムを標的にする前には、書面による許可と、合意されたスコープおよび時間枠を必ず確保してください。
 
 ライセンスの完全な条項、利用制限、免責事項は下記の[ライセンスと免責事項](#ライセンスと免責事項)の節にあります。このツールを利用することは、それらの条項に同意したものとみなされます。
+
+---
+
+## AdamsARTEX が加えるもの
+
+AdamsARTEX は攻撃アーセナルを ARTEX Ultra に **ネイティブに** 統合します — 外部インストーラも別チェックアウトも不要で、起動時にシードされ、各アセットは適切にゲーティングされます。（基盤プラットフォーム自身の自己防御ランタイムは[「What Ultra adds」](README.md#what-ultra-adds)を参照してください。）
+
+| アーセナル | 個数 | 既定 | 詳細 |
+| --- | --- | --- | --- |
+| 攻撃スキル | 59 | エージェントごとにキュレーション。専門スキルは既定で無効、エンゲージメントごとに有効化 | [docs/SKILLS.md](docs/SKILLS.md) |
+| カスタムツール | 29 | 各ツールが宣言したエージェントにバインド | [docs/CUSTOM_TOOLS.md](docs/CUSTOM_TOOLS.md) |
+| MCP プリセット | 12 | **無効** — オペレーターがエンゲージメントごとに有効化 | [docs/MCP.md](docs/MCP.md) |
+| インターセプト・ハードニングルール | 6 個 `[Adam]` | 優先度 70–72、Ultra の組み込み deny より下 | [rules/arsenal-intercept-rules.json](rules/arsenal-intercept-rules.json) |
+
+- **C2 アダプター** — Sliver・Adaptix・Cobalt Strike と汎用 HTTP ブリッジ。CLI・MCP サーバー・監査ログ付き。[c2/README.md](c2/README.md) を参照。
+- **リダイレクタ/トンネル** — ターゲット前段の実行ホップ（直接 MCP+HTTP、またはリレー経由のリバース・ロングポールトンネル）とサーバー側の出力フィルタリング。[redirector/README.md](redirector/README.md)、[docs/REDIRECTOR.md](docs/REDIRECTOR.md) を参照。
+- **デコイ/ハニーポット検出** — `decoy_detect` ツール、専用スキル、OPSEC プロファイルで ArtexPot 風のトラップを検出。[docs/OPSEC-DECOYS.md](docs/OPSEC-DECOYS.md) を参照。
+
+シードの仕組み、フェーズごとのビルド、`make verify` ランタイム検証は **[docs/FORK.md](docs/FORK.md)** にあります。スタンドアロンのインストーラ（`scripts/artex_kit.py`、`install.sh` / `install.ps1`）は *別個の未改変* ARTEX チェックアウトに HTTP API 経由でアーセナルを適用する用途で残っています。本フォークはネイティブにシードするため、インストーラは補助的です。
 
 ---
 

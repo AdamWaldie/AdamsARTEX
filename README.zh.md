@@ -15,8 +15,8 @@
 
 <br>
 
-[![Follow on X](https://img.shields.io/badge/关注-@dahaozi130-000000?style=for-the-badge&logo=x&logoColor=white)](https://x.com/dahaozi130)
 [![GitHub](https://img.shields.io/github/stars/AdamWaldie/AdamsARTEX?style=for-the-badge&logo=github&color=181717)](https://github.com/AdamWaldie/AdamsARTEX)
+[![release](https://img.shields.io/github/v/release/AdamWaldie/AdamsARTEX?style=for-the-badge&color=success)](https://github.com/AdamWaldie/AdamsARTEX/releases)
 [![license: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue?style=for-the-badge)](LICENSE)
 
 <br>
@@ -42,6 +42,25 @@
 ---
 
 > ⚠️ **安全与合规提示（全球多语言版本）**：本仓库是 [Autumn-27/ARTEX](https://github.com/Autumn-27/ARTEX) 的多语言本地化 fork（默认英文，可在设置中切换韩文·中文·西班牙文·日文），仅供在获得授权的环境中、以防御与检测为目的使用。2026 年 10 月有韩国媒体报道称，调查机构在针对韩国金融机构的个人信息泄露事件中发现了 ARTEX 被使用的迹象（调查进行中）。请勿对未经书面授权的系统进行扫描、探测或利用。完整警告请见 [README.ko.md（한국어）](README.ko.md) 与 [README.md（English）](README.md)。
+
+---
+
+## AdamsARTEX 新增的内容
+
+AdamsARTEX 将进攻性军火库 **原生** 集成进 ARTEX Ultra —— 无需外部安装器、无需单独检出，启动时自动植入，每项资产都正确门控。（基座平台自身的自我防御运行时见[下文英文 "What Ultra adds"](README.md#what-ultra-adds)。）
+
+| 军火库 | 数量 | 默认 | 详情 |
+| --- | --- | --- | --- |
+| 进攻技能 | 59 | 按智能体精选；专项技能默认关闭，按任务启用 | [docs/SKILLS.md](docs/SKILLS.md) |
+| 自定义工具 | 29 | 绑定到各工具声明的智能体 | [docs/CUSTOM_TOOLS.md](docs/CUSTOM_TOOLS.md) |
+| MCP 预设 | 12 | **禁用** —— 由操作员按任务启用 | [docs/MCP.md](docs/MCP.md) |
+| 拦截加固规则 | 6 条 `[Adam]` | 优先级 70–72，低于 Ultra 内置 deny | [rules/arsenal-intercept-rules.json](rules/arsenal-intercept-rules.json) |
+
+- **C2 适配器** —— Sliver、Adaptix、Cobalt Strike 与通用 HTTP 桥，附带 CLI、MCP 服务器与审计日志。见 [c2/README.md](c2/README.md)。
+- **重定向器/隧道** —— 目标前置的执行跳板（直连 MCP+HTTP，或经中继的反向长轮询隧道），并在服务端过滤输出。见 [redirector/README.md](redirector/README.md) 与 [docs/REDIRECTOR.md](docs/REDIRECTOR.md)。
+- **诱饵/蜜罐检测** —— 通过 `decoy_detect` 工具、专用技能和 OPSEC 配置检测 ArtexPot 类陷阱。见 [docs/OPSEC-DECOYS.md](docs/OPSEC-DECOYS.md)。
+
+植入机制、分阶段构建以及 `make verify` 运行时验证见 **[docs/FORK.md](docs/FORK.md)**。独立安装器（`scripts/artex_kit.py`、`install.sh` / `install.ps1`）仍用于通过 HTTP API 将军火库应用到*单独、未修改*的 ARTEX 检出；本分支原生植入，因此安装器是次要的。
 
 ---
 

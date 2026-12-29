@@ -15,8 +15,8 @@
 
 <br>
 
-[![Follow on X](https://img.shields.io/badge/Seguir-@dahaozi130-000000?style=for-the-badge&logo=x&logoColor=white)](https://x.com/dahaozi130)
 [![GitHub](https://img.shields.io/github/stars/AdamWaldie/AdamsARTEX?style=for-the-badge&logo=github&color=181717)](https://github.com/AdamWaldie/AdamsARTEX)
+[![release](https://img.shields.io/github/v/release/AdamWaldie/AdamsARTEX?style=for-the-badge&color=success)](https://github.com/AdamWaldie/AdamsARTEX/releases)
 [![license: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue?style=for-the-badge)](LICENSE)
 
 <br>
@@ -77,6 +77,25 @@ ARTEX solo puede usarse **contra objetivos de su propiedad o para los que tenga 
 - Utilícelo para **aprendizaje, investigación y verificación en entornos aislados localmente.** Antes de dirigirse a cualquier sistema externo en producción, obtenga autorización por escrito y un alcance y una ventana de tiempo acordados.
 
 Los términos completos de la licencia, las restricciones de uso y el descargo de responsabilidad figuran en la sección [Licencia y descargo de responsabilidad](#licencia-y-descargo-de-responsabilidad) más abajo. El uso de esta herramienta constituye su aceptación de dichos términos.
+
+---
+
+## Lo que añade AdamsARTEX
+
+AdamsARTEX integra su arsenal ofensivo en ARTEX Ultra de forma **nativa** — sembrado al arranque, sin instalador externo ni checkout aparte, con cada activo correctamente restringido. (El propio runtime autodefensivo de la plataforma base está en [«What Ultra adds»](README.md#what-ultra-adds).)
+
+| Arsenal | Cantidad | Por defecto | Detalles |
+| --- | --- | --- | --- |
+| Skills ofensivas | 59 | curadas por agente; las especializadas vienen desactivadas hasta habilitarse por encargo | [docs/SKILLS.md](docs/SKILLS.md) |
+| Herramientas personalizadas | 29 | vinculadas a los agentes que declara cada herramienta | [docs/CUSTOM_TOOLS.md](docs/CUSTOM_TOOLS.md) |
+| Presets MCP | 12 | **desactivados** — el operador los habilita por encargo | [docs/MCP.md](docs/MCP.md) |
+| Reglas de hardening de interceptación | 6 `[Adam]` | prioridades 70–72, por debajo de los deny integrados de Ultra | [rules/arsenal-intercept-rules.json](rules/arsenal-intercept-rules.json) |
+
+- **Adaptadores C2** — Sliver, Adaptix, Cobalt Strike y un puente HTTP genérico, con CLI, servidor MCP y registro de auditoría. Ver [c2/README.md](c2/README.md).
+- **Redirector / túnel** — un salto de ejecución delante del objetivo (MCP + HTTP directo, o un túnel inverso de long-poll vía relay) con filtrado de salida del lado del servidor. Ver [redirector/README.md](redirector/README.md) y [docs/REDIRECTOR.md](docs/REDIRECTOR.md).
+- **Detección de señuelos / honeypots** — detección de trampas tipo ArtexPot mediante la herramienta `decoy_detect`, una skill dedicada y un perfil OPSEC. Ver [docs/OPSEC-DECOYS.md](docs/OPSEC-DECOYS.md).
+
+Cómo funciona el sembrado, la construcción por fases y la prueba de ejecución `make verify` están en **[docs/FORK.md](docs/FORK.md)**. El instalador independiente (`scripts/artex_kit.py`, `install.sh` / `install.ps1`) se mantiene para aplicar el arsenal a un checkout de ARTEX *separado y sin modificar* a través de la API HTTP; este fork lo siembra de forma nativa, por lo que el instalador es secundario.
 
 ---
 

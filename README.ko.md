@@ -15,8 +15,8 @@
 
 <br>
 
-[![Follow on X](https://img.shields.io/badge/팔로우-@dahaozi130-000000?style=for-the-badge&logo=x&logoColor=white)](https://x.com/dahaozi130)
 [![GitHub](https://img.shields.io/github/stars/AdamWaldie/AdamsARTEX?style=for-the-badge&logo=github&color=181717)](https://github.com/AdamWaldie/AdamsARTEX)
+[![release](https://img.shields.io/github/v/release/AdamWaldie/AdamsARTEX?style=for-the-badge&color=success)](https://github.com/AdamWaldie/AdamsARTEX/releases)
 [![license: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue?style=for-the-badge)](LICENSE)
 
 <br>
@@ -84,6 +84,25 @@ ARTEX 는 **자신이 소유하거나 서면으로 명시적 허가를 받은 �
 - **학습·연구·로컬 격리 환경 검증** 목적으로 쓰십시오. 운영 중인 외부 시스템을 대상으로 삼기 전에는 반드시 서면 허가와 범위·시간창 합의를 확보해야 합니다.
 
 자세한 라이선스·사용 제한·면책은 아래 [라이선스와 면책](#라이선스와-면책) 절에 있습니다. 이 도구를 사용하는 것만으로 사용자는 그 조건에 동의한 것으로 봅니다.
+
+---
+
+## AdamsARTEX 가 더하는 것
+
+AdamsARTEX 는 공격 아스널을 ARTEX Ultra 에 **네이티브로** 통합합니다 — 외부 설치 프로그램도, 별도 체크아웃도 없이 기동 시 시드되며, 각 자산은 올바르게 게이팅됩니다. (기반 플랫폼이 제공하는 자기방어 런타임은 [아래 영문 "What Ultra adds"](README.md#what-ultra-adds) 를 참고하세요.)
+
+| 아스널 | 개수 | 기본값 | 자세히 |
+| --- | --- | --- | --- |
+| 공격 스킬 | 59 | 에이전트별 큐레이션; 전문 스킬은 기본 비활성, 업무별로 활성화 | [docs/SKILLS.md](docs/SKILLS.md) |
+| 커스텀 도구 | 29 | 각 도구가 선언한 에이전트에 바인딩 | [docs/CUSTOM_TOOLS.md](docs/CUSTOM_TOOLS.md) |
+| MCP 프리셋 | 12 | **비활성** — 운영자가 업무별로 활성화 | [docs/MCP.md](docs/MCP.md) |
+| 인터셉트 하드닝 규칙 | 6 `[Adam]` | 우선순위 70–72, Ultra 내장 deny 보다 아래 | [rules/arsenal-intercept-rules.json](rules/arsenal-intercept-rules.json) |
+
+- **C2 어댑터** — Sliver, Adaptix, Cobalt Strike, 범용 HTTP 브리지. CLI·MCP 서버·감사 로그 포함. [c2/README.md](c2/README.md) 참고.
+- **리다이렉터/터널** — 타깃 앞단의 실행 홉(직접 MCP+HTTP 또는 릴레이를 통한 리버스 롱폴 터널)과 서버측 출력 필터링. [redirector/README.md](redirector/README.md), [docs/REDIRECTOR.md](docs/REDIRECTOR.md) 참고.
+- **디코이/허니팟 탐지** — `decoy_detect` 도구, 전용 스킬, OPSEC 프로파일로 ArtexPot 류 트랩을 탐지. [docs/OPSEC-DECOYS.md](docs/OPSEC-DECOYS.md) 참고.
+
+시딩 방식, 단계별 빌드, `make verify` 런타임 검증은 **[docs/FORK.md](docs/FORK.md)** 에 있습니다. 독립 설치 프로그램(`scripts/artex_kit.py`, `install.sh` / `install.ps1`)은 *별도의 수정하지 않은* ARTEX 체크아웃에 HTTP API 로 아스널을 적용할 때 쓰며, 이 포크는 네이티브로 시드하므로 설치 프로그램은 보조 수단입니다.
 
 ---
 
