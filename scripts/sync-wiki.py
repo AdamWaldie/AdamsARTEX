@@ -19,6 +19,7 @@ REPO = "https://github.com/AdamWaldie/AdamsARTEX"
 
 # 큐레이션된 상단 문서: basename -> (slug, 표시 제목, 섹션)
 CURATED = {
+    "WHATS-ADDED.md": ("What-AdamsARTEX-Adds", "What AdamsARTEX Adds", "Getting started"),
     "INSTALL.md": ("Installation", "Installation", "Getting started"),
     "BEST_PRACTICES.md": ("Best-Practices", "Best Practices", "Getting started"),
     "ARCHITECTURE.md": ("Architecture", "Architecture", "Architecture & the fork"),

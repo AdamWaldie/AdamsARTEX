@@ -15,8 +15,8 @@
 
 <br>
 
-[![Follow on X](https://img.shields.io/badge/Follow-@dahaozi130-000000?style=for-the-badge&logo=x&logoColor=white)](https://x.com/dahaozi130)
 [![GitHub](https://img.shields.io/github/stars/AdamWaldie/AdamsARTEX?style=for-the-badge&logo=github&color=181717)](https://github.com/AdamWaldie/AdamsARTEX)
+[![release](https://img.shields.io/github/v/release/AdamWaldie/AdamsARTEX?style=for-the-badge&color=success)](https://github.com/AdamWaldie/AdamsARTEX/releases)
 [![license: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue?style=for-the-badge)](LICENSE)
 
 <br>
@@ -68,6 +68,25 @@ ARTEX is a system in which several LLM-driven agents autonomously run a penetrat
 Ultra keeps that engine and hardens the surrounding runtime. The threat model is not only "the target may be vulnerable" but "the target may be hostile to the agent": a malicious repository, a poisoned dependency, a web page written to hijack the agent, a fake credential lure, or a tool whose description does not match what it does. Ultra's job is to keep the agent inside the task it was given, keep local credentials out of reach, and make every security decision explainable and auditable.
 
 > **Note on this edition's language.** This edition keeps five languages — **English (default), Korean, Chinese, Spanish, and Japanese** — selectable in Settings. The user-facing output is forced into the selected language, while the agents' internal reasoning prompts are kept in the original language to preserve benchmarked performance. See [Configuration](#configuration) for how the output language is enforced by a small code-fixed directive.
+
+---
+
+## What AdamsARTEX adds
+
+AdamsARTEX folds its offensive arsenal into ARTEX Ultra **natively** — seeded at startup, no external installer and no separate checkout, each asset correctly gated. (The base platform's own self-defending runtime is in [What Ultra adds](#what-ultra-adds).)
+
+| Arsenal | Count | Default | Details |
+| --- | --- | --- | --- |
+| Offensive skills | 59 | curated per agent; specialist skills ship off until enabled per engagement | [docs/SKILLS.md](docs/SKILLS.md) |
+| Custom tools | 29 | bound to each tool's declared agents | [docs/CUSTOM_TOOLS.md](docs/CUSTOM_TOOLS.md) |
+| MCP presets | 12 | **disabled** — the operator enables per engagement | [docs/MCP.md](docs/MCP.md) |
+| Intercept hardening rules | 6 `[Adam]` | priorities 70–72, below Ultra's built-in denies | [rules/arsenal-intercept-rules.json](rules/arsenal-intercept-rules.json) |
+
+- **C2 adapters** — Sliver, Adaptix, Cobalt Strike and a generic HTTP bridge, with a CLI, an MCP server and an audit ledger. See [c2/README.md](c2/README.md).
+- **Redirector / tunnel** — an execution hop in front of the target (direct MCP + HTTP, or a reverse long-poll tunnel via relay) with server-side output filtering. See [redirector/README.md](redirector/README.md) and [docs/REDIRECTOR.md](docs/REDIRECTOR.md).
+- **Decoy / honeypot detection** — ArtexPot-style trap detection via the `decoy_detect` tool, a dedicated skill and an OPSEC profile. See [docs/OPSEC-DECOYS.md](docs/OPSEC-DECOYS.md).
+
+How the seeding works, the phase-by-phase build and the `make verify` runtime proof are in **[docs/FORK.md](docs/FORK.md)**.
 
 ---
 
